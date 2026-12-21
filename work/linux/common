@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+umask 077
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+data="${XDG_DATA_HOME:-$HOME/.local/share}/astra-EDITION"
+mkdir -p "$data/Profile" "$data/home"
+for asset in start.html appearance.css appearance.js astra.svg region.js; do
+    cp "$here/ui/$asset" "$data/home/$asset.tmp.$$"
+    mv -f "$data/home/$asset.tmp.$$" "$data/home/$asset"
+done
+export MOZ_APP_REMOTINGNAME=astra-EDITION

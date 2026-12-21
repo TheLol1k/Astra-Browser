@@ -1,0 +1,92 @@
+:root {color-scheme:dark!important;--toolbar-bgcolor:#151526!important;--toolbar-color:#efeefe!important;--lwt-text-color:#eceaff!important;--toolbar-field-background-color:#22223a!important;--toolbar-field-color:white!important;--toolbar-field-focus-background-color:#22223a!important;--toolbar-field-focus-color:white!important;--toolbar-field-focus-border-color:#a28bff!important;--tab-border-radius:11px!important;--tab-selected-bgcolor:#353052!important;--tab-selected-outline-color:transparent!important}
+#navigator-toolbox,#TabsToolbar {background:#0d0e1b!important;color:#dedbf8!important;border:0!important}
+#TabsToolbar {padding-top:4px!important}
+#TabsToolbar-customization-target:before {content:"";background:url("astra.svg") center/25px no-repeat;width:46px;display:block}
+#nav-bar {background:#151526!important;padding:5px 8px!important;box-shadow:none!important;border:none!important;color:#e5e3fc!important}
+#urlbar-background {border-radius:16px!important;border-color:#393755!important}
+#urlbar[focused] #urlbar-background {border-color:#ad95ff!important}
+.tab-background[selected] {background:#353052!important;box-shadow:inset 0 -2px #ad94ff!important;outline:0!important}
+.tab-label {font-weight:500!important}
+#PersonalToolbar[collapsed=true]{display:none!important}
+#TabsToolbar .titlebar-spacer[type="pre-tabs"] {display:none!important}
+:root{--astra-accent:#bda4ff;--toolbar-field-focus-border-color:var(--astra-accent)!important;--focus-outline-color:var(--astra-accent)!important;--toolbarbutton-hover-background:color-mix(in srgb,var(--astra-accent) 20%,transparent)!important}
+#urlbar[focused] #urlbar-background{border-color:var(--astra-accent)!important}
+.tab-background[selected]{background:color-mix(in srgb,var(--astra-accent) 22%,#101021)!important;box-shadow:inset 0 -2px var(--astra-accent)!important}
+#nav-bar{background:color-mix(in srgb,var(--astra-accent) 7%,#0b0d1a)!important}
+.tab-loading-burst,.tab-throbber{color:var(--astra-accent)!important}
+@media (prefers-reduced-motion:no-preference){
+ #nav-bar,.tab-background,#urlbar-background{transition:background-color .2s,border-color .2s,box-shadow .2s!important}
+}
+:root[astra-tabs="bottom"]:not([inFullscreen],[customizing],[chromehidden~="toolbar"]){
+ --astra-bar-height:calc(var(--tab-min-height,36px) + 12px);
+}
+:root[astra-tabs="bottom"]:not([inFullscreen],[customizing],[chromehidden~="toolbar"]) #TabsToolbar{
+ position:fixed!important;inset:auto 0 0 0!important;height:var(--astra-bar-height)!important;
+ z-index:12!important;width:100%!important;padding:0!important;
+ border-top:1px solid #383853!important;-moz-window-dragging:no-drag!important;
+}
+:root[astra-tabs="bottom"]:not([inFullscreen],[customizing],[chromehidden~="toolbar"]) #browser{margin-bottom:var(--astra-bar-height)!important}
+:root[astra-tabs="bottom"]:not([inFullscreen],[customizing],[chromehidden~="toolbar"]) #TabsToolbar .titlebar-buttonbox-container{display:none!important}
+:root[astra-tabs="bottom"]:not([inFullscreen],[customizing],[chromehidden~="toolbar"]) #nav-bar .titlebar-buttonbox-container{display:flex!important}
+:root[astra-tabs="bottom"]:not([inFullscreen],[customizing],[chromehidden~="toolbar"]) #nav-bar{padding-inline-start:32px!important;-moz-window-dragging:drag}
+:root[astra-tabs="bottom"] #nav-bar :is(toolbarbutton,#urlbar-container){-moz-window-dragging:no-drag}
+
+
+/* Shared Astra colors for both vertical tab positions. */
+:root:is([astra-tabs="left"],[astra-tabs="right"]){
+ --astra-rail:color-mix(in srgb,var(--astra-accent) 15%,#0b0d1a);
+ --sidebar-background-color:var(--astra-rail)!important;
+ --sidebar-text-color:#f5f5ff!important;
+ --sidebar-border-color:color-mix(in srgb,var(--astra-accent) 36%,#101021)!important;
+ --tab-selected-bgcolor:color-mix(in srgb,var(--astra-accent) 28%,#101021)!important;
+}
+:root:is([astra-tabs="left"],[astra-tabs="right"]) :is(sidebar-main,#vertical-tabs,#vertical-tabs #tabbrowser-tabs,#browser> :has(>sidebar-main)){
+ background:var(--astra-rail)!important;color:var(--sidebar-text-color)!important;
+}
+#vertical-tabs .tabbrowser-tab:is([selected],[visuallyselected]) .tab-background{
+ background:var(--tab-selected-bgcolor)!important;
+ box-shadow:inset 0 0 0 1px var(--astra-accent)!important;
+}
+#vertical-tabs .tabbrowser-tab:is([selected],[visuallyselected]) .tab-label,
+#vertical-tabs-newtab-button{color:var(--astra-accent)!important}
+#vertical-tabs .tabbrowser-tab:not([selected],[visuallyselected]):hover .tab-background{
+ background:color-mix(in srgb,var(--astra-accent) 12%,transparent)!important;
+}
+.tabbrowser-tab[astra-split-target] .tab-content{position:relative!important}
+.tabbrowser-tab[astra-split-target] .tab-content::after{
+ content:"◫  Разделить";position:absolute;inset:2px;display:flex;align-items:center;justify-content:center;
+ pointer-events:none;overflow:hidden;white-space:nowrap;border-radius:9px;font-weight:600;
+ color:var(--astra-accent);background:color-mix(in srgb,var(--astra-accent) 15%,#101021);
+ border:1px solid var(--astra-accent);z-index:5;
+}
+.tabbrowser-tab[astra-split-target] .tab-background{outline:2px solid var(--astra-accent)!important}
+.split-view-splitter{
+ min-width:8px!important;width:8px!important;cursor:col-resize!important;
+ background:linear-gradient(var(--astra-accent),var(--astra-accent)) center/2px 38px no-repeat!important;
+}
+.split-view-splitter:is(:hover,:active,[state="dragging"]){
+ background:linear-gradient(var(--astra-accent),var(--astra-accent)) center/3px 100% no-repeat!important;
+}
+#astra-ram{
+ appearance:none!important;align-self:center;align-items:center;justify-content:center;height:29px;
+ margin:0 5px;padding:0 10px!important;border-radius:16px;border:1px solid color-mix(in srgb,var(--astra-accent) 48%,transparent);
+ background:color-mix(in srgb,var(--astra-accent) 9%,transparent);color:var(--astra-accent);-moz-window-dragging:no-drag;
+}
+#astra-ram:is(:hover,[open]){background:color-mix(in srgb,var(--astra-accent) 23%,transparent)}
+#astra-ram>.toolbarbutton-icon,#astra-ram>.toolbarbutton-menu-dropmarker{display:none!important}
+#astra-ram>.toolbarbutton-text{display:flex!important;align-items:center;line-height:18px!important;margin:0!important;padding:0!important;font-size:12px!important;font-weight:600;font-variant-numeric:tabular-nums}
+.tabbrowser-tab[pending] .tab-label{opacity:.63;font-style:italic}
+#astra-ylite{align-self:center;align-items:center;height:29px;box-sizing:border-box;margin-inline:4px 1px;border-radius:20px;border:1px solid color-mix(in srgb,var(--astra-accent) 48%,transparent);background:color-mix(in srgb,var(--astra-accent) 9%,transparent);color:var(--astra-accent);-moz-window-dragging:no-drag}
+#astra-ylite:is(:hover,:focus-within){background:color-mix(in srgb,var(--astra-accent) 21%,transparent)}
+#astra-ylite[active]{background:var(--astra-accent);color:#111426}
+#astra-ylite>toolbarbutton{appearance:none!important;color:inherit!important;height:27px;align-items:center;justify-content:center;cursor:pointer;margin:0!important;border:none!important;background:none!important}
+#astra-ylite .toolbarbutton-text{display:flex!important;align-items:center;line-height:18px!important;margin:0!important;padding:0!important;font-size:12px!important;font-weight:650}
+#astra-ylite .toolbarbutton-icon{display:none!important}
+#ylite-start{padding:0 6px 0 11px!important}
+#ylite-start::before{content:"";border-block:4px solid transparent;border-left:7px solid currentColor;margin-right:5px}
+#ylite-info{width:23px;padding:0 5px 0 0!important;opacity:0;pointer-events:none}
+#astra-ylite:is(:hover,:focus-within) #ylite-info{opacity:1;pointer-events:auto}
+#ylite-info .toolbarbutton-text{width:16px;height:16px;justify-content:center;border-radius:50%;border:1px solid currentColor}
+#ylite-info:hover .toolbarbutton-text{background:#ffffff30}
+@media(prefers-reduced-motion:no-preference){#ylite-info{transition:opacity .15s}}
+

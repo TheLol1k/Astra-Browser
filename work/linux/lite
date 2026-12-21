@@ -1,0 +1,16 @@
+unset PYTHONPATH PYTHONHOME QT_PLUGIN_PATH QT_QPA_PLATFORM_PLUGIN_PATH QML2_IMPORT_PATH
+export PYTHONHOME="$here/python"
+export PYTHONPATH="$here/packages"
+export PYTHONNOUSERSITE=1
+export ASTRA_LITE_HOME="$data/home"
+qt="$here/packages/PySide6/Qt"
+export QT_PLUGIN_PATH="$qt/plugins"
+export QTWEBENGINEPROCESS_PATH="$qt/libexec/QtWebEngineProcess"
+export QTWEBENGINE_RESOURCES_PATH="$qt/resources"
+export QTWEBENGINE_LOCALES_PATH="$qt/translations/qtwebengine_locales"
+export LD_LIBRARY_PATH="$qt/lib:$here/packages/PySide6:$here/packages/shiboken6:$here/python/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+case "${1:-}" in
+ --smoke|http://*|https://*) ;;
+ *) set -- ;;
+esac
+exec "$here/python/bin/python3.12" -s -B -P "$here/ui/lite.py" "$data/Profile" "$@"

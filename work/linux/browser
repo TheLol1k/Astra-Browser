@@ -1,0 +1,9 @@
+mkdir -p "$data/Profile/chrome"
+cp "$here/ui/userChrome.css" "$here/ui/astra.svg" "$data/Profile/chrome/"
+cp "$here/ui/user.js" "$data/Profile/user.js"
+case "${1:-}" in
+ --smoke) exec "$here/firefox/firefox" -no-remote -profile "$data/Profile" -headless -screenshot "$data/check.png" "file://$data/home/start.html";;
+ http://*|https://*) target=$1;;
+ *) target="file://$data/home/start.html";;
+esac
+exec "$here/firefox/firefox" -profile "$data/Profile" --class AstraBrowser -new-window "$target"

@@ -1,0 +1,8 @@
+* text=auto
+*.py text eol=lf
+*.rs text eol=lf
+work/linux/common text eol=lf
+work/linux/browser text eol=lf
+work/linux/lite text eol=lf
+*.png binary
+*.ico binary

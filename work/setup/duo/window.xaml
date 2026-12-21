@@ -1,0 +1,88 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="920" Height="550" TextElement.FontFamily="Segoe UI" TextElement.Foreground="#F8F8FF" TextOptions.TextFormattingMode="Ideal">
+<Grid.Resources>
+ <Style TargetType="Button"><Setter Property="Cursor" Value="Hand"/><Setter Property="Background" Value="Transparent"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="bg" Background="{TemplateBinding Background}" CornerRadius="15" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bg" Property="Opacity" Value=".82"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="bg" Property="Opacity" Value=".65"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+ <Style TargetType="CheckBox"><Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="#E2E0F7"/><Setter Property="FontSize" Value="15"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox"><StackPanel Orientation="Horizontal" Background="Transparent"><Border Width="21" Height="21" BorderBrush="#AAA3D8" BorderThickness="1" CornerRadius="7" x:Name="sq"><Path x:Name="mark" Stroke="#1A1234" StrokeThickness="2.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M4,10 L8,14 L15,6" Visibility="Hidden"/></Border><ContentPresenter Margin="12,0,0,0" VerticalAlignment="Center"/></StackPanel><ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="sq" Property="Background" Value="#BAADFF"/><Setter TargetName="mark" Property="Visibility" Value="Visible"/></Trigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="sq" Property="BorderBrush" Value="White"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+</Grid.Resources>
+<Grid.Clip><RectangleGeometry Rect="0,0,920,550" RadiusX="25" RadiusY="25"/></Grid.Clip>
+<Grid.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,.6"><GradientStop Color="#0A0B1A"/><GradientStop Color="#11112C" Offset=".55"/><GradientStop Color="#191443" Offset="1"/></LinearGradientBrush></Grid.Background>
+<Canvas IsHitTestVisible="False">
+ <Ellipse Width="1060" Height="940" Canvas.Left="176" Canvas.Top="-180"><Ellipse.Fill><RadialGradientBrush><GradientStop Color="#9150B3FA"/><GradientStop Color="#784E37CB" Offset=".42"/><GradientStop Color="#00242C7C" Offset="1"/></RadialGradientBrush></Ellipse.Fill></Ellipse>
+ <Ellipse Width="790" Height="410" Canvas.Left="402" Canvas.Top="190"><Ellipse.Fill><RadialGradientBrush><GradientStop Color="#A8CD5AEB"/><GradientStop Color="#006F3CE3" Offset="1"/></RadialGradientBrush></Ellipse.Fill></Ellipse>
+ <Canvas x:Name="stars"/>
+ <Path Data="M310,550 Q580,361 946,398 L946,560 L310,560Z" Stroke="#AE86FF" StrokeThickness="7" Fill="#8249F3"><Path.Effect><BlurEffect Radius="44"/></Path.Effect></Path>
+ <Path Data="M310,550 Q580,361 946,398 L946,560 L310,560Z" StrokeThickness="1.5"><Path.Stroke><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#00372A7F"/><GradientStop Color="#AAA6FF" Offset=".44"/><GradientStop Color="#FFE6FF" Offset=".83"/><GradientStop Color="#AA9EFF" Offset="1"/></LinearGradientBrush></Path.Stroke><Path.Fill><LinearGradientBrush StartPoint=".55,0" EndPoint=".62,.75"><GradientStop Color="#745ADE"/><GradientStop Color="#2E276B" Offset=".11"/><GradientStop Color="#161535" Offset=".34"/><GradientStop Color="#0B0B1D" Offset="1"/></LinearGradientBrush></Path.Fill></Path>
+ <Rectangle Width="550" Height="550"><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#EC0B0C1C"/><GradientStop Color="#CD0B0C1C" Offset=".54"/><GradientStop Color="#000B0C1C" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
+ <Canvas Canvas.Left="675" Canvas.Top="242">
+ <Ellipse Width="356" Height="356" Canvas.Left="-178" Canvas.Top="-178" Stroke="#29B7A8FF" StrokeDashArray="1 5"/>
+ <Ellipse Width="292" Height="292" Canvas.Left="-146" Canvas.Top="-146" Stroke="#29C2BCFF"/>
+ <Path Data="M-203 0 A203 61 0 1 1 203 0" Stroke="#8DCECCFF" StrokeThickness="1.2"><Path.RenderTransform><RotateTransform Angle="-22"/></Path.RenderTransform></Path>
+ <Canvas x:Name="gem">
+ <Path Data="M-112,96 L-16,-107 Q0,-139 16,-107 L112,96 L46,69 L0,-43 L-46,69 Z" Fill="#684EFF"><Path.Effect><DropShadowEffect Color="#4925AF" BlurRadius="35" ShadowDepth="14"/></Path.Effect></Path>
+ <Path Data="M-112,96 L-16,-107 Q-8,-123 0,-123 L-15,-65 L-64,55 Z"><Path.Fill><LinearGradientBrush StartPoint=".58,0" EndPoint=".32,1"><GradientStop Color="#FAFFFF"/><GradientStop Color="#91F6FF" Offset=".36"/><GradientStop Color="#8876FA" Offset=".72"/><GradientStop Color="#E2AFFD" Offset="1"/></LinearGradientBrush></Path.Fill></Path>
+ <Path Data="M-112,96 L-64,55 L-15,-65 L0,-43 L-46,69Z"><Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#615BFF"/><GradientStop Color="#3E28C2" Offset=".58"/><GradientStop Color="#B884FF" Offset="1"/></LinearGradientBrush></Path.Fill></Path>
+ <Path Data="M0,-123 Q8,-123 16,-107 L112,96 L65,53 L-15,-65 Z"><Path.Fill><LinearGradientBrush StartPoint=".1,0" EndPoint=".74,1"><GradientStop Color="#ECFFFF"/><GradientStop Color="#93B3FF" Offset=".24"/><GradientStop Color="#B679FF" Offset=".64"/><GradientStop Color="#FFBCFE" Offset="1"/></LinearGradientBrush></Path.Fill></Path>
+ <Path Data="M-15,-65 L65,53 L112,96 L46,69 L0,-43Z"><Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint=".75,1"><GradientStop Color="#7FF8FF"/><GradientStop Color="#6757DF" Offset=".37"/><GradientStop Color="#833ADA" Offset=".7"/><GradientStop Color="#F87CEF" Offset="1"/></LinearGradientBrush></Path.Fill></Path>
+ <Path Data="M-112,96 L-64,55 L-15,-65 L0,-123 M-15,-65 L65,53 L112,96" Stroke="#9BFFFFFF" StrokeThickness="1.2"/>
+ <Path Data="M0,-6 C6,40 11,46 55,52 C11,59 6,65 0,111 C-6,65 -11,59 -55,52 C-11,46 -6,40 0,-6" Fill="White"><Path.Effect><DropShadowEffect Color="#E2B9FF" ShadowDepth="0" BlurRadius="24"/></Path.Effect></Path>
+ </Canvas>
+ <Path Data="M-203 0 A203 61 0 0 0 203 0" StrokeThickness="1.7"><Path.RenderTransform><RotateTransform Angle="-22"/></Path.RenderTransform><Path.Stroke><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#AB98FF"/><GradientStop Color="#FFFFFF" Offset=".35"/><GradientStop Color="#FFE8FE" Offset=".78"/><GradientStop Color="#969AFF" Offset="1"/></LinearGradientBrush></Path.Stroke></Path>
+ <Canvas x:Name="orb"><Ellipse Width="11" Height="11" Margin="-5.5,-5.5,0,0" Fill="White"><Ellipse.Effect><DropShadowEffect ShadowDepth="0" BlurRadius="18" Color="#A4F9FF"/></Ellipse.Effect></Ellipse></Canvas>
+ </Canvas>
+</Canvas>
+<Border BorderBrush="#33DAD6FF" BorderThickness="1" CornerRadius="25" IsHitTestVisible="False"/>
+<StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="47,34,0,0">
+ <Path Data="M0 22 L10 1 Q12 -2 14 1 L24 22 L17 19 L12 8 L7 19Z M12 13 L14 18 L19 19 L14 20 L12 25 L10 20 L5 19 L10 18Z" Fill="#C1B4FF"/>
+ <TextBlock Text="A S T R A" FontSize="14" FontWeight="SemiBold" Margin="12,3,0,0"/>
+</StackPanel>
+<StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,17,20,0">
+<Button x:Name="min" Width="38" Height="38" ToolTip="Свернуть"><Path Data="M0,6 H13" Stroke="White" StrokeThickness="1.4"/></Button>
+<Button x:Name="close" Width="38" Height="38" ToolTip="Закрыть"><Path Data="M0,0 L12,12 M12,0 L0,12" Stroke="White" StrokeThickness="1.4"/></Button>
+</StackPanel>
+<Canvas Margin="48,0,0,0">
+<Canvas Canvas.Top="96" Width="445" Height="304" ClipToBounds="True">
+<Canvas x:Name="pages"><Canvas.RenderTransform><TranslateTransform/></Canvas.RenderTransform>
+<Canvas x:Name="intro" Canvas.Top="-96">
+<Canvas x:Name="chooser">
+<TextBlock Canvas.Top="95" Text="Выбери версию" FontWeight="SemiBold" FontSize="35"/>
+<StackPanel Canvas.Top="144" x:Name="editions" Width="352"/>
+</Canvas>
+<TextBlock x:Name="caption" Visibility="Collapsed" Canvas.Top="118" Text="У С Т А Н О В К А" FontWeight="SemiBold" FontSize="12" Foreground="#AFA0FF"/>
+<TextBlock x:Name="heading" Visibility="Collapsed" Canvas.Top="134" Text="Astra Browser" FontSize="54" FontWeight="SemiBold"/>
+<TextBlock x:Name="body" Visibility="Collapsed" Canvas.Top="221" Text="Выбери цвет браузера. Позже его можно&#10;изменить на стартовой странице." FontSize="17" LineHeight="26" Foreground="#C3C4DF" Width="407" TextWrapping="Wrap"/>
+<StackPanel x:Name="colors" Orientation="Horizontal" Canvas.Top="350" Canvas.Left="-2"/>
+<TextBlock x:Name="colorName" Canvas.Top="326" FontSize="13"/>
+</Canvas>
+<Canvas x:Name="options" Canvas.Top="304" IsEnabled="False">
+<TextBlock Canvas.Top="14" Text="У С Т А Н О В К А" FontWeight="SemiBold" FontSize="12" Foreground="#BAADFF"/>
+<TextBlock Canvas.Top="34" Text="Дополнительно" FontSize="41" FontWeight="SemiBold"/>
+<CheckBox x:Name="shortcut" Canvas.Top="108" Content="Создать ярлык на рабочем столе" IsChecked="True"/>
+<CheckBox x:Name="pin" Canvas.Top="151" Content="Закрепить на панели задач" IsChecked="False" ToolTip="Windows может запросить подтверждение или потребовать ручного закрепления."/>
+<TextBlock Canvas.Top="201" Text="Папка для установки" FontSize="15" Foreground="#C3C4DF"/>
+<Button x:Name="folder" Canvas.Top="232" Width="344" Height="51" Background="#20203A">
+<Grid Width="316"><TextBlock x:Name="location" Width="220" HorizontalAlignment="Left" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="14" Foreground="#F6F4FF"/><TextBlock Text="Изменить" HorizontalAlignment="Right" FontSize="15" FontWeight="SemiBold" Foreground="#C8B9FF"/></Grid></Button>
+</Canvas></Canvas></Canvas>
+<Button x:Name="more" Padding="0" BorderThickness="0" Canvas.Left="510" Canvas.Top="450" Width="280" Height="58">
+<Border Width="276" Height="54" CornerRadius="16" BorderThickness="1" BorderBrush="#9FC5B5FF" Background="#D5242046">
+<Grid Width="226"><TextBlock x:Name="moreText" Text="Дополнительно" Foreground="White" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="18"/>
+<Path x:Name="chevron" HorizontalAlignment="Right" VerticalAlignment="Center" Data="M1 1 L9 9 L17 1" Stroke="#CEBFFF" StrokeThickness="2" StrokeLineJoin="Round" RenderTransformOrigin=".5,.5"><Path.RenderTransform><RotateTransform/></Path.RenderTransform></Path></Grid></Border></Button>
+<StackPanel x:Name="badge" Orientation="Horizontal" Canvas.Top="317" Visibility="Collapsed">
+<Border Width="34" Height="34" CornerRadius="17" Background="#263AC8B4"><Path Data="M8 17 L14 23 L26 11" Stroke="#75F1D9" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Border>
+<TextBlock VerticalAlignment="Center" Margin="12,0,0,0" Text="Установка завершена" Foreground="#A9F2E0" FontSize="16"/>
+</StackPanel>
+
+<StackPanel x:Name="progress" Canvas.Top="313" Width="344" Visibility="Collapsed">
+<Grid><TextBlock x:Name="step" Text="Распаковка браузера" FontSize="15"/><TextBlock x:Name="percent" HorizontalAlignment="Right" FontWeight="SemiBold" FontSize="16" Foreground="#CCBFFF"/></Grid>
+<Border Background="#373453" Height="8" CornerRadius="4" Margin="0,15,0,0"><Border x:Name="bar" HorizontalAlignment="Left" Width="0" CornerRadius="4" Background="#B1A0FF"/></Border>
+</StackPanel>
+<Button x:Name="action" Canvas.Top="410" Width="344" Height="58" IsDefault="True">
+ <Button.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#B6A3FF"/><GradientStop Color="#A1DFFF" Offset="1"/></LinearGradientBrush></Button.Background>
+ <Grid Width="300"><TextBlock x:Name="actionText" Text="Установить Astra" Foreground="#100C2D" FontWeight="SemiBold" FontSize="18"/><Path x:Name="cross" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Center" Data="M0,0 L14,14 M14,0 L0,14" Stroke="#161132" StrokeThickness="2"/><Path x:Name="arrow" HorizontalAlignment="Right" VerticalAlignment="Center" Data="M0,8 H20 M12,0 L20,8 L12,16" Stroke="#161132" StrokeThickness="2"/></Grid>
+</Button>
+<TextBlock x:Name="foot" Canvas.Top="493" Text="Windows x64" Foreground="#989ABA" FontSize="13"/>
+</Canvas>
+</Grid>
+
+
+
+
+
