@@ -6,3 +6,4 @@ work/linux/browser text eol=lf
 work/linux/lite text eol=lf
 *.png binary
 *.ico binary
+*.nsh linguist-generated=true
