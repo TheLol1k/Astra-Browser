@@ -60,6 +60,14 @@
   <sub><em>Astra Lite — облегчённая версия с темой «Луна», минимальным потреблением ОЗУ и панелью быстрого доступа</em></sub>
 </p>
 
+### Astra Android
+
+<p align="center">
+  <img src="docs/Astra-Android.jpg" alt="Astra Android" width="320" />
+  <br />
+  <sub><em>Astra Android</em></sub>
+</p>
+
 ---
 
 ## Установщик Windows
