@@ -10,6 +10,7 @@
 <p>
   <img src="https://img.shields.io/badge/Windows_x64-161626?style=for-the-badge&logo=windows&logoColor=bda4ff" alt="Windows x64" />
   <img src="https://img.shields.io/badge/Linux_x86--64-161626?style=for-the-badge&logo=linux&logoColor=bda4ff" alt="Linux x86-64" />
+  <img src="https://img.shields.io/badge/Android-161626?style=for-the-badge&logo=android&logoColor=bda4ff" alt="Android" />
   <img src="https://img.shields.io/badge/Gecko_%26_Chromium-161626?style=for-the-badge&logo=firefox&logoColor=bda4ff" alt="Gecko и Chromium" />
   <a href="work/setup/MPL.txt"><img src="https://img.shields.io/badge/License-MPL_2.0-bda4ff?style=for-the-badge&labelColor=161626" alt="MPL 2.0" /></a>
 </p>
