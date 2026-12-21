@@ -37,6 +37,7 @@ def lite(t,ui):
  code=(ui/'lite.py').read_text(encoding='utf-8-sig').replace('ROOT/"start.html"','Path(os.environ["ASTRA_LITE_HOME"])/"start.html"')
  put(t,'ui/lite.py',code)
  put(t,'ui/memory.py',(ui/'memory.py').read_bytes())
+ put(t,'ui/adblock.py',(ui/'adblock.py').read_bytes())
  with tarfile.open('python.tar.gz','r|gz') as src:
   for f in src:
    if f.isdir() or not (f.name.startswith(('python/lib/','python/licenses/')) or f.name=='python/bin/python3.12') or '/site-packages/' in f.name or '/__pycache__/' in f.name:continue
