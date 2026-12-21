@@ -1,0 +1,279 @@
+package app.astra.browser.engine
+
+import android.annotation.SuppressLint
+import android.app.DownloadManager
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.net.Uri
+import android.os.Environment
+import android.view.View
+import android.webkit.CookieManager
+import android.webkit.URLUtil
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Toast
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import app.astra.browser.data.AstraShield
+import java.io.ByteArrayInputStream
+
+class WebViewPool(
+  private val context: Context,
+  private val onTabUpdated: (tabId: String, url: String?, title: String?, loading: Boolean?, progress: Int?, canBack: Boolean, canForward: Boolean) -> Unit,
+  private val onBlockedRequest: () -> Unit,
+  private val onHistoryRecord: (title: String, url: String) -> Unit,
+  private val onEnterFullscreen: (View, WebChromeClient.CustomViewCallback) -> Unit,
+  private val onExitFullscreen: () -> Unit,
+  private val isBlockTrackersEnabled: () -> Boolean,
+  private val isYLiteEnabled: () -> Boolean,
+  private val isDesktopModeEnabled: () -> Boolean,
+) {
+  private val views = LinkedHashMap<String, WebView>()
+  private var prewarmedWebView: WebView? = null
+  val thumbnails = mutableStateMapOf<String, ImageBitmap>()
+  private val desktopUa =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36"
+
+  /** Captures a lightweight (~320px wide, RGB_565) preview of a tab for Chrome-style tab cards. */
+  fun captureThumbnail(tabId: String) {
+    val wv = views[tabId] ?: return
+    if (wv.width <= 0 || wv.height <= 0) return
+    runCatching {
+      val targetW = 340
+      val scale = targetW.toFloat() / wv.width.toFloat()
+      val targetH = (wv.height * scale).toInt().coerceIn(200, 560)
+      val bmp = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.RGB_565)
+      val canvas = Canvas(bmp)
+      canvas.scale(scale, scale)
+      canvas.translate(-wv.scrollX.toFloat(), -wv.scrollY.toFloat())
+      wv.draw(canvas)
+      thumbnails[tabId] = bmp.asImageBitmap()
+    }
+  }
+
+  fun clearThumbnail(tabId: String) {
+    thumbnails.remove(tabId)
+  }
+
+  /** Pre-initializes Chromium WebView on idle so first navigation has zero cold-start lag. */
+  fun prewarm() {
+    if (prewarmedWebView == null && views.isEmpty()) {
+      runCatching {
+        prewarmedWebView = WebView(context).apply {
+          setBackgroundColor(0xFF090B14.toInt())
+        }
+      }
+    }
+  }
+
+  fun getOrCreate(tabId: String, isIncognito: Boolean): WebView {
+    views[tabId]?.let { return it }
+    val base = prewarmedWebView?.also { prewarmedWebView = null } ?: WebView(context)
+    val wv = configureWebView(base, tabId, isIncognito)
+    views[tabId] = wv
+    return wv
+  }
+
+  fun getExisting(tabId: String): WebView? = views[tabId]
+
+  fun destroy(tabId: String, keepThumbnail: Boolean = false) {
+    if (!keepThumbnail) thumbnails.remove(tabId)
+    views.remove(tabId)?.let { wv ->
+      wv.stopLoading()
+      wv.loadUrl("about:blank")
+      wv.onPause()
+      wv.removeAllViews()
+      wv.destroy()
+    }
+  }
+
+  fun hibernateBackground(activeTabId: String, maxHotTabs: Int = 5): List<String> {
+    val hibernated = mutableListOf<String>()
+    val candidates = views.keys.filter { it != activeTabId }
+    val toDrop = if (maxHotTabs <= 1) candidates else candidates.dropLast((maxHotTabs - 1).coerceAtLeast(0))
+    toDrop.forEach { id ->
+      captureThumbnail(id)
+      destroy(id, keepThumbnail = true)
+      hibernated.add(id)
+    }
+    return hibernated
+  }
+
+  fun applyDesktopMode(enabled: Boolean) {
+    views.values.forEach { wv ->
+      wv.settings.userAgentString = if (enabled) desktopUa else null
+      wv.settings.useWideViewPort = true
+      wv.settings.loadWithOverviewMode = true
+      if (!wv.url.isNullOrBlank() && wv.url != "about:blank") {
+        wv.reload()
+      }
+    }
+  }
+
+  fun destroyAll() {
+    prewarmedWebView?.destroy()
+    prewarmedWebView = null
+    views.keys.toList().forEach { destroy(it) }
+  }
+
+  @SuppressLint("SetJavaScriptEnabled")
+  private fun configureWebView(wv: WebView, tabId: String, isIncognito: Boolean): WebView {
+    return wv.apply {
+      setBackgroundColor(0xFF090B14.toInt())
+      setLayerType(View.LAYER_TYPE_HARDWARE, null)
+      isFocusable = true
+      isFocusableInTouchMode = true
+      overScrollMode = View.OVER_SCROLL_NEVER
+
+      settings.apply {
+        javaScriptEnabled = true
+        domStorageEnabled = !isIncognito
+        cacheMode = if (isIncognito) WebSettings.LOAD_NO_CACHE else WebSettings.LOAD_DEFAULT
+        useWideViewPort = true
+        loadWithOverviewMode = true
+        builtInZoomControls = true
+        displayZoomControls = false
+        setSupportZoom(true)
+        mediaPlaybackRequiresUserGesture = false
+        mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        javaScriptCanOpenWindowsAutomatically = false
+        offscreenPreRaster = true
+        safeBrowsingEnabled = true
+        if (isDesktopModeEnabled()) {
+          userAgentString = desktopUa
+        }
+      }
+
+      CookieManager.getInstance().setAcceptThirdPartyCookies(this, !isIncognito)
+
+      setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+        runCatching {
+          val request = DownloadManager.Request(Uri.parse(url)).apply {
+            setMimeType(mimeType)
+            addRequestHeader("User-Agent", userAgent)
+            val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
+            setTitle(fileName)
+            setDescription("Astra Browser")
+            setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+          }
+          val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+          dm.enqueue(request)
+          Toast.makeText(context, "Загрузка начата", Toast.LENGTH_SHORT).show()
+        }.onFailure {
+          Toast.makeText(context, "Не удалось скачать файл", Toast.LENGTH_SHORT).show()
+        }
+      }
+
+      webViewClient = object : WebViewClient() {
+        override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+          if (isBlockTrackersEnabled() && request != null && !request.isForMainFrame) {
+            if (AstraShield.shouldBlock(request.url)) {
+              onBlockedRequest()
+              return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
+            }
+          }
+          return super.shouldInterceptRequest(view, request)
+        }
+
+        override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+          val uri = request?.url ?: return false
+          val scheme = uri.scheme?.lowercase() ?: return false
+          if (scheme == "http" || scheme == "https") return false
+          if (scheme == "tg" || scheme == "mailto" || scheme == "tel") {
+            runCatching {
+              val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+              }
+              context.startActivity(intent)
+            }
+            return true
+          }
+          return true
+        }
+
+        override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+          super.onPageStarted(view, url, favicon)
+          if (isBlockTrackersEnabled() || isYLiteEnabled()) {
+            view?.evaluateJavascript(AstraShield.GLOBAL_ADBLOCK_JS, null)
+          }
+          onTabUpdated(
+            tabId,
+            url,
+            view?.title?.takeIf { it.isNotBlank() },
+            true,
+            12,
+            view?.canGoBack() ?: false,
+            view?.canGoForward() ?: false,
+          )
+        }
+
+        override fun onPageFinished(view: WebView?, url: String?) {
+          super.onPageFinished(view, url)
+          val title = view?.title?.takeIf { it.isNotBlank() } ?: url
+          onTabUpdated(
+            tabId,
+            url,
+            title,
+            false,
+            100,
+            view?.canGoBack() ?: false,
+            view?.canGoForward() ?: false,
+          )
+          if (!isIncognito && !url.isNullOrBlank() && url.startsWith("http")) {
+            onHistoryRecord(title ?: url, url)
+          }
+          if (isBlockTrackersEnabled() || isYLiteEnabled()) {
+            view?.evaluateJavascript(AstraShield.GLOBAL_ADBLOCK_JS, null)
+          }
+          view?.postDelayed({ captureThumbnail(tabId) }, 220)
+        }
+      }
+
+      webChromeClient = object : WebChromeClient() {
+        override fun onProgressChanged(view: WebView?, newProgress: Int) {
+          onTabUpdated(
+            tabId,
+            null,
+            null,
+            newProgress < 100,
+            newProgress,
+            view?.canGoBack() ?: false,
+            view?.canGoForward() ?: false,
+          )
+        }
+
+        override fun onReceivedTitle(view: WebView?, title: String?) {
+          if (!title.isNullOrBlank()) {
+            onTabUpdated(
+              tabId,
+              null,
+              title,
+              null,
+              null,
+              view?.canGoBack() ?: false,
+              view?.canGoForward() ?: false,
+            )
+          }
+        }
+
+        override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
+          if (view != null && callback != null) {
+            onEnterFullscreen(view, callback)
+          }
+        }
+
+        override fun onHideCustomView() {
+          onExitFullscreen()
+        }
+      }
+    }
+  }
+}

@@ -22,3 +22,8 @@ user_pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
 user_pref("browser.urlbar.suggest.quicksuggest.sponsored", false);
 user_pref("browser.pagethumbnails.capturing_disabled", true);
 user_pref("browser.tabs.hoverPreview.enabled", false);
+
+user_pref("browser.contentblocking.category", "strict");
+user_pref("privacy.trackingprotection.enabled", true);
+user_pref("privacy.trackingprotection.socialtracking.enabled", true);
+user_pref("astra.adblock.enabled", true);

@@ -12,6 +12,7 @@ def failure(*args):
 sys.excepthook=failure
 sys.path.insert(0,str(ROOT))
 import memory
+import adblock
 import shiboken6
 
 # The Windows GPU process runs in-process in Qt WebEngine. Select software
@@ -53,6 +54,7 @@ guard.setSourceCode("""for(const type of ['input','change'])addEventListener(typ
  if(e.isTrusted)globalThis.astraEdited=true
 },true)""")
 profile.scripts().insert(guard)
+adblock_shield=adblock.install(profile)
 class Page(QWebEnginePage):
     def acceptNavigationRequest(self,url,kind,main):
         if main and not allowed(url): return False
