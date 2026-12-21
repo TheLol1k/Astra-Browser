@@ -25,7 +25,7 @@ python outputs/Astra-Lite/lite.py ./example/Profile
 - [Astra Browser](outputs/Astra) содержит лаунчер Rust, конфигурацию Firefox, модули браузера и стартовую страницу. Для запуска нужен совместимый дистрибутив Firefox с интегрированными модулями Astra.
 - [Astra Lite](outputs/Astra-Lite) содержит лаунчер Rust, оболочку на PySide6 и стартовую страницу.
 - [Linux](work/linux) содержит сценарии упаковки AppImage. Для сборки нужны Linux-дистрибутив Firefox, Python standalone, колёса PySide6, загрузчик AppImage и sqfstar. Сценарии рассчитаны на подготовленную среду сборки.
-- [Astra Setup Duo](work/setup/duo) содержит установщик для Windows x64 на WPF. Для выпуска нужны подготовленные архивы приложений с деинсталляторами и контрольные суммы. Для предпросмотра выполните `./build.ps1 -Preview` из этой папки в PowerShell 7 под Windows.
+- [Astra Setup Duo](work/setup/duo) содержит установщик для Windows x64 на WPF. Для выпуска нужны подготовленные архивы приложений с деинсталляторами. Контрольные суммы рассчитываются при сборке. Для предпросмотра выполните `./build.ps1 -Preview` из этой папки в PowerShell 7 под Windows.
 
 ![Выбор версии Astra](docs/Astra-Setup-Duo.png)
 
@@ -34,3 +34,4 @@ python outputs/Astra-Lite/lite.py ./example/Profile
 Репозиторий содержит исходники и сценарии упаковки. Готовые приложения, профили пользователей и сторонние движки в Git не включены. Автообновления браузеров не настроены.
 
 Astra — независимый проект. Для компонентов Mozilla и изменений к ним применяются условия [MPL 2.0](work/setup/MPL.txt). У Python, Qt, Chromium и других зависимостей собственные лицензии.
+
