@@ -10,6 +10,7 @@
 <p>
   <img src="https://img.shields.io/badge/Windows_x64-161626?style=for-the-badge&logo=windows&logoColor=bda4ff" alt="Windows x64" />
   <img src="https://img.shields.io/badge/Linux_x86--64-161626?style=for-the-badge&logo=linux&logoColor=bda4ff" alt="Linux x86-64" />
+  <img src="https://img.shields.io/badge/Android-161626?style=for-the-badge&logo=android&logoColor=bda4ff" alt="Android" />
   <img src="https://img.shields.io/badge/Gecko_%26_Chromium-161626?style=for-the-badge&logo=firefox&logoColor=bda4ff" alt="Gecko и Chromium" />
   <a href="work/setup/MPL.txt"><img src="https://img.shields.io/badge/License-MPL_2.0-bda4ff?style=for-the-badge&labelColor=161626" alt="MPL 2.0" /></a>
 </p>
@@ -121,3 +122,16 @@ python outputs/Astra-Lite/lite.py ./example/Profile
 Репозиторий содержит исходный код и сценарии упаковки. Готовые сборки, пользовательские профили и сторонние движки в Git не включены. Автообновления браузеров не настроены.
 
 **Astra** — независимый проект. Для компонентов Mozilla и изменений к ним действуют условия [MPL 2.0](work/setup/MPL.txt). У Python, Qt, Chromium и остальных зависимостей собственные лицензии.
+
+---
+
+<div align="center">
+
+### Сделано с помощью
+
+<p>
+  <img src="https://img.shields.io/badge/Gemini_4_Neon-161626?style=for-the-badge&logo=googlegemini&logoColor=bda4ff" alt="Gemini 4 Neon" />
+  <img src="https://img.shields.io/badge/GPT--6.3_Astra-161626?style=for-the-badge&logo=openai&logoColor=bda4ff" alt="GPT-6.3 Astra" />
+</p>
+
+</div>
