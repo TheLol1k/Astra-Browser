@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
@@ -44,7 +45,6 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Memory
-import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
@@ -1131,7 +1131,7 @@ fun MediaContextSheet(
       HorizontalDivider(color = AstraHairline)
       Spacer(Modifier.height(4.dp))
 
-      MenuListRow(Icons.Rounded.OpenInNew, "Открыть в новой вкладке") {
+      MenuListRow(Icons.AutoMirrored.Rounded.OpenInNew, "Открыть в новой вкладке") {
         onDismiss()
         onOpenNewTab()
       }

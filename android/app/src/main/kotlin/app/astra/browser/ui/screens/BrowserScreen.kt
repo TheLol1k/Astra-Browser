@@ -263,9 +263,9 @@ fun BrowserScreen(
 
   LaunchedEffect(activeTab.id, activeTab.url) {
     if (!activeTab.isStartPage) {
-      val existing = pool.getExisting(activeTab.id)
-      if (existing == null) {
-        pool.getOrCreate(activeTab.id, activeTab.isIncognito).loadUrl(activeTab.url)
+      val wv = pool.getOrCreate(activeTab.id, activeTab.isIncognito)
+      if (wv.url.isNullOrBlank() || wv.url == "about:blank") {
+        wv.loadUrl(activeTab.url)
       }
     }
   }
@@ -389,6 +389,9 @@ fun BrowserScreen(
             },
             update = { container ->
               val wv = pool.getOrCreate(activeTab.id, activeTab.isIncognito)
+              if (wv.url.isNullOrBlank() || wv.url == "about:blank") {
+                wv.loadUrl(activeTab.url)
+              }
               if (container.childCount == 0 || container.getChildAt(0) != wv) {
                 (wv.parent as? ViewGroup)?.removeView(wv)
                 container.removeAllViews()

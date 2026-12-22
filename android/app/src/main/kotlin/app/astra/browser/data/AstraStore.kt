@@ -148,7 +148,7 @@ class AstraStore(context: Context) {
           url = url,
           title = title,
           isIncognito = false,
-          isHibernated = url.isNotBlank() && id != activeId,
+          isHibernated = false,
         )
       }
       if (tabs.isEmpty()) null
