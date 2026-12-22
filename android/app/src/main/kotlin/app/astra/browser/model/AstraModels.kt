@@ -114,6 +114,16 @@ data class HistoryItem(
   val visitedAt: Long = System.currentTimeMillis(),
 )
 
+data class DownloadItem(
+  val id: String = UUID.randomUUID().toString(),
+  val fileName: String,
+  val url: String,
+  val mimeType: String = "",
+  val downloadManagerId: Long = -1L,
+  val savedUri: String? = null,
+  val createdAt: Long = System.currentTimeMillis(),
+)
+
 data class BrowserTab(
   val id: String = UUID.randomUUID().toString(),
   val url: String = "",
@@ -149,6 +159,7 @@ data class AstraUiState(
   val quickLinks: List<QuickLink> = emptyList(),
   val bookmarks: List<BookmarkItem> = emptyList(),
   val history: List<HistoryItem> = emptyList(),
+  val downloads: List<DownloadItem> = emptyList(),
   val searchSuggestions: List<String> = emptyList(),
   val blockedCount: Int = 0,
   val memoryMb: Int = 0,

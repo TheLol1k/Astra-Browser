@@ -9,6 +9,7 @@ import app.astra.browser.model.AstraSettings
 import app.astra.browser.model.AstraWallpaper
 import app.astra.browser.model.BookmarkItem
 import app.astra.browser.model.BrowserTab
+import app.astra.browser.model.DownloadItem
 import app.astra.browser.model.HistoryItem
 import app.astra.browser.model.QuickLink
 import app.astra.browser.model.SearchEngine
@@ -131,6 +132,41 @@ class AstraStore(context: Context) {
       })
     }
     prefs.edit().putString("history", arr.toString()).apply()
+  }
+
+  fun loadDownloads(): List<DownloadItem> {
+    val raw = prefs.getString("downloads", null) ?: return emptyList()
+    return runCatching {
+      val arr = JSONArray(raw)
+      (0 until arr.length()).map { i ->
+        val o = arr.getJSONObject(i)
+        DownloadItem(
+          id = o.optString("id"),
+          fileName = o.optString("fileName"),
+          url = o.optString("url"),
+          mimeType = o.optString("mimeType"),
+          downloadManagerId = o.optLong("dmId", -1L),
+          savedUri = o.optString("savedUri").takeIf { it.isNotBlank() },
+          createdAt = o.optLong("createdAt"),
+        )
+      }
+    }.getOrElse { emptyList() }
+  }
+
+  fun saveDownloads(items: List<DownloadItem>) {
+    val arr = JSONArray()
+    items.take(150).forEach { d ->
+      arr.put(JSONObject().apply {
+        put("id", d.id)
+        put("fileName", d.fileName)
+        put("url", d.url)
+        put("mimeType", d.mimeType)
+        put("dmId", d.downloadManagerId)
+        put("savedUri", d.savedUri ?: "")
+        put("createdAt", d.createdAt)
+      })
+    }
+    prefs.edit().putString("downloads", arr.toString()).apply()
   }
 
   fun loadSession(): Pair<List<BrowserTab>, String>? {

@@ -34,16 +34,20 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.DesktopWindows
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Public
@@ -53,6 +57,7 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.VideoFile
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -86,7 +91,11 @@ import app.astra.browser.model.AstraSettings
 import app.astra.browser.model.AstraWallpaper
 import app.astra.browser.model.BookmarkItem
 import app.astra.browser.model.BrowserTab
+import app.astra.browser.model.DownloadItem
 import app.astra.browser.model.HistoryItem
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import app.astra.browser.ui.AstraViewModel
 import app.astra.browser.ui.components.AstraLogo
 import app.astra.browser.ui.components.AstraWallpaperBackground
@@ -525,6 +534,7 @@ fun AstraMenuSheet(
   blockedCount: Int,
   bookmarksCount: Int,
   historyCount: Int,
+  downloadsCount: Int,
   onDismiss: () -> Unit,
   onForward: () -> Unit,
   onReload: () -> Unit,
@@ -539,6 +549,7 @@ fun AstraMenuSheet(
   onOpenAstraSettings: () -> Unit,
   onOpenBookmarks: () -> Unit,
   onOpenHistory: () -> Unit,
+  onOpenDownloads: () -> Unit,
   onHibernateAndClear: () -> Unit,
 ) {
   val accent = settings.accent.color
@@ -612,6 +623,9 @@ fun AstraMenuSheet(
       }
       MenuListRow(Icons.Rounded.History, "История", trailing = historyCount.takeIf { it > 0 }?.toString()) {
         onDismiss(); onOpenHistory()
+      }
+      MenuListRow(Icons.Rounded.Download, "Загрузки", trailing = downloadsCount.takeIf { it > 0 }?.toString()) {
+        onDismiss(); onOpenDownloads()
       }
       if (!isStartPage) {
         MenuListRow(Icons.Rounded.Search, "Найти на странице") { onDismiss(); onFindInPage() }
@@ -1148,6 +1162,130 @@ fun MediaContextSheet(
       MenuListRow(Icons.Rounded.Share, "Поделиться") {
         onDismiss()
         onShare()
+      }
+    }
+  }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DownloadsSheet(
+  downloads: List<DownloadItem>,
+  accent: Color,
+  onOpenItem: (DownloadItem) -> Unit,
+  onRemoveItem: (String) -> Unit,
+  onClearAll: () -> Unit,
+  onOpenSystemDownloads: () -> Unit,
+  onDismiss: () -> Unit,
+) {
+  val fmt = remember { SimpleDateFormat("d MMM, HH:mm", Locale.getDefault()) }
+
+  ModalBottomSheet(
+    onDismissRequest = onDismiss,
+    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    containerColor = AstraSurface,
+  ) {
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .height(500.dp)
+        .navigationBarsPadding()
+        .padding(horizontal = 16.dp),
+    ) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+      ) {
+        Text("Загрузки", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          if (downloads.isNotEmpty()) {
+            TextButton(onClick = onClearAll) {
+              Text("Очистить", color = Color(0xFFFF8A8A), fontSize = 13.sp)
+            }
+          }
+          IconButton(onClick = onOpenSystemDownloads) {
+            Icon(Icons.Rounded.FolderOpen, contentDescription = "Папка Загрузки", tint = accent)
+          }
+        }
+      }
+
+      Spacer(Modifier.height(8.dp))
+
+      if (downloads.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+          Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+              modifier = Modifier
+                .size(56.dp)
+                .clip(CircleShape)
+                .background(AstraSurfaceElevated),
+              contentAlignment = Alignment.Center,
+            ) {
+              Icon(Icons.Rounded.Download, contentDescription = null, tint = accent, modifier = Modifier.size(26.dp))
+            }
+            Spacer(Modifier.height(12.dp))
+            Text("Загрузок пока нет", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            Spacer(Modifier.height(4.dp))
+            Text("Скачанные файлы появятся здесь", color = AstraTextSecondary, fontSize = 13.sp)
+          }
+        }
+      } else {
+        LazyColumn(
+          verticalArrangement = Arrangement.spacedBy(8.dp),
+          contentPadding = PaddingValues(bottom = 14.dp),
+        ) {
+          items(downloads, key = { it.id }) { item ->
+            val icon = when {
+              item.mimeType.startsWith("image/") -> Icons.Rounded.Image
+              item.mimeType.startsWith("video/") -> Icons.Rounded.VideoFile
+              item.mimeType.startsWith("audio/") -> Icons.Rounded.AudioFile
+              else -> Icons.Rounded.Description
+            }
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(AstraSurfaceElevated)
+                .clickable { onOpenItem(item) }
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Box(
+                modifier = Modifier
+                  .size(40.dp)
+                  .clip(RoundedCornerShape(12.dp))
+                  .background(accent.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center,
+              ) {
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(21.dp))
+              }
+              Spacer(Modifier.width(12.dp))
+              Column(modifier = Modifier.weight(1f)) {
+                Text(
+                  text = item.fileName.ifBlank { "Файл" },
+                  color = Color.White,
+                  fontSize = 14.sp,
+                  fontWeight = FontWeight.Medium,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(2.dp))
+                val host = if (item.url.startsWith("http")) AstraViewModel.extractDomain(item.url) else "Сохранено"
+                Text(
+                  text = "$host · ${fmt.format(Date(item.createdAt))}",
+                  color = AstraTextSecondary,
+                  fontSize = 12.sp,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                )
+              }
+              IconButton(onClick = { onRemoveItem(item.id) }) {
+                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Удалить", tint = AstraTextSecondary, modifier = Modifier.size(19.dp))
+              }
+            }
+          }
+        }
       }
     }
   }

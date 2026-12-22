@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import app.astra.browser.data.AstraShield
+import app.astra.browser.model.DownloadItem
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -49,6 +50,7 @@ class WebViewPool(
   private val onExitFullscreen: () -> Unit,
   private val onShowFileChooserRequest: (ValueCallback<Array<Uri>>, WebChromeClient.FileChooserParams) -> Unit,
   private val onLongPressTarget: (LongPressTarget) -> Unit,
+  private val onDownloadRecorded: (DownloadItem) -> Unit,
   private val isBlockTrackersEnabled: () -> Boolean,
   private val isYLiteEnabled: () -> Boolean,
   private val isDesktopModeEnabled: () -> Boolean,
@@ -203,7 +205,17 @@ class WebViewPool(
             setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
           }
           val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-          dm.enqueue(request)
+          val dmId = dm.enqueue(request)
+          mainHandler.post {
+            onDownloadRecorded(
+              DownloadItem(
+                fileName = fileName,
+                url = url,
+                mimeType = resolvedMime ?: "",
+                downloadManagerId = dmId,
+              ),
+            )
+          }
           showToast("Загрузка: $fileName")
         }.onFailure {
           showToast("Не удалось скачать файл")
@@ -229,6 +241,7 @@ class WebViewPool(
       val fileName = preferredName?.takeIf { it.isNotBlank() && !it.endsWith(".bin") }
         ?: "astra_${System.currentTimeMillis()}.$ext"
 
+      var savedUriStr: String? = null
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         val values = ContentValues().apply {
           put(MediaStore.Downloads.DISPLAY_NAME, fileName)
@@ -242,11 +255,24 @@ class WebViewPool(
         values.clear()
         values.put(MediaStore.Downloads.IS_PENDING, 0)
         resolver.update(itemUri, values, null, null)
+        savedUriStr = itemUri.toString()
       } else {
         @Suppress("DEPRECATION")
         val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
         dir.mkdirs()
-        FileOutputStream(File(dir, fileName)).use { it.write(bytes) }
+        val file = File(dir, fileName)
+        FileOutputStream(file).use { it.write(bytes) }
+        savedUriStr = Uri.fromFile(file).toString()
+      }
+      mainHandler.post {
+        onDownloadRecorded(
+          DownloadItem(
+            fileName = fileName,
+            url = dataUrl.take(120),
+            mimeType = mime,
+            savedUri = savedUriStr,
+          ),
+        )
       }
       showToast("Сохранено в Загрузки: $fileName")
     }.onFailure {

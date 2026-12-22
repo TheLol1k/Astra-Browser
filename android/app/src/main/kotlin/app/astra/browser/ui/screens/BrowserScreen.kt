@@ -1,6 +1,7 @@
 package app.astra.browser.ui.screens
 
 import android.app.Activity
+import android.app.DownloadManager
 import android.app.role.RoleManager
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -129,6 +130,7 @@ fun BrowserScreen(
   var showDefaultBrowserSheet by remember { mutableStateOf(false) }
   var defaultPromptCheckedThisLaunch by remember { mutableStateOf(false) }
   var bookmarksHistoryInitialTab by remember { mutableStateOf<Int?>(null) }
+  var showDownloadsSheet by remember { mutableStateOf(false) }
   var showOmnibox by remember { mutableStateOf(false) }
   var fullscreenView by remember { mutableStateOf<View?>(null) }
   var fullscreenCallback by remember { mutableStateOf<WebChromeClient.CustomViewCallback?>(null) }
@@ -226,6 +228,7 @@ fun BrowserScreen(
         }
       },
       onLongPressTarget = { target -> longPressTarget = target },
+      onDownloadRecorded = { item -> viewModel.recordDownload(item) },
       isBlockTrackersEnabled = { viewModel.state.value.settings.blockTrackers },
       isYLiteEnabled = { viewModel.state.value.settings.yLiteEnabled },
       isDesktopModeEnabled = { viewModel.state.value.settings.desktopMode },
@@ -547,6 +550,7 @@ fun BrowserScreen(
       blockedCount = state.blockedCount,
       bookmarksCount = state.bookmarks.size,
       historyCount = state.history.size,
+      downloadsCount = state.downloads.size,
       onDismiss = { showMenuSheet = false },
       onForward = { pool.getExisting(activeTab.id)?.takeIf { it.canGoForward() }?.goForward() },
       onReload = { pool.getExisting(activeTab.id)?.reload() },
@@ -579,6 +583,7 @@ fun BrowserScreen(
       onOpenAstraSettings = { showAstraSettings = true },
       onOpenBookmarks = { bookmarksHistoryInitialTab = 0 },
       onOpenHistory = { bookmarksHistoryInitialTab = 1 },
+      onOpenDownloads = { showDownloadsSheet = true },
       onHibernateAndClear = {
         val dropped = pool.hibernateBackground(activeTab.id, maxHotTabs = 1)
         viewModel.markTabsHibernated(dropped)
@@ -646,6 +651,43 @@ fun BrowserScreen(
       onRemoveBookmark = { viewModel.removeBookmark(it) },
       onClearHistory = { viewModel.clearHistory() },
       onDismiss = { bookmarksHistoryInitialTab = null },
+    )
+  }
+
+  if (showDownloadsSheet) {
+    DownloadsSheet(
+      downloads = state.downloads,
+      accent = accent,
+      onOpenItem = { item ->
+        val opened = runCatching {
+          val uri = when {
+            item.downloadManagerId > 0L -> {
+              val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+              dm.getUriForDownloadedFile(item.downloadManagerId)
+            }
+            !item.savedUri.isNullOrBlank() -> Uri.parse(item.savedUri)
+            else -> null
+          }
+          if (uri != null) {
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+              setDataAndType(uri, item.mimeType.ifBlank { "*/*" })
+              addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            true
+          } else false
+        }.getOrDefault(false)
+        if (!opened) {
+          runCatching { context.startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)) }
+            .onFailure { Toast.makeText(context, "Файл ещё загружается или перемещён", Toast.LENGTH_SHORT).show() }
+        }
+      },
+      onRemoveItem = { viewModel.removeDownload(it) },
+      onClearAll = { viewModel.clearDownloads() },
+      onOpenSystemDownloads = {
+        runCatching { context.startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)) }
+      },
+      onDismiss = { showDownloadsSheet = false },
     )
   }
 

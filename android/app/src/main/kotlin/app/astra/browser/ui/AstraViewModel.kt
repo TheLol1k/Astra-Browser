@@ -13,6 +13,7 @@ import app.astra.browser.model.AstraUiState
 import app.astra.browser.model.AstraWallpaper
 import app.astra.browser.model.BookmarkItem
 import app.astra.browser.model.BrowserTab
+import app.astra.browser.model.DownloadItem
 import app.astra.browser.model.HistoryItem
 import app.astra.browser.model.QuickLink
 import app.astra.browser.model.SearchEngine
@@ -47,6 +48,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
       quickLinks = store.loadQuickLinks(),
       bookmarks = store.loadBookmarks(),
       history = store.loadHistory(),
+      downloads = store.loadDownloads(),
       memoryMb = 0,
     )
   }
@@ -280,6 +282,27 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
   fun clearHistory() {
     store.saveHistory(emptyList())
     _state.update { it.copy(history = emptyList()) }
+  }
+
+  fun recordDownload(item: DownloadItem) {
+    _state.update { s ->
+      val updated = (listOf(item) + s.downloads).take(150)
+      store.saveDownloads(updated)
+      s.copy(downloads = updated)
+    }
+  }
+
+  fun removeDownload(id: String) {
+    _state.update { s ->
+      val updated = s.downloads.filterNot { it.id == id }
+      store.saveDownloads(updated)
+      s.copy(downloads = updated)
+    }
+  }
+
+  fun clearDownloads() {
+    store.saveDownloads(emptyList())
+    _state.update { it.copy(downloads = emptyList()) }
   }
 
   fun toggleBookmarkForActiveTab(): Boolean {
