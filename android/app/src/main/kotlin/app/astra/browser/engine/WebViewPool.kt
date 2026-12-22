@@ -2,15 +2,24 @@ package app.astra.browser.engine
 
 import android.annotation.SuppressLint
 import android.app.DownloadManager
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
+import android.util.Base64
 import android.view.View
 import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
+import android.webkit.MimeTypeMap
 import android.webkit.URLUtil
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -23,6 +32,13 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import app.astra.browser.data.AstraShield
 import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.FileOutputStream
+
+data class LongPressTarget(
+  val url: String,
+  val isImage: Boolean,
+)
 
 class WebViewPool(
   private val context: Context,
@@ -31,17 +47,20 @@ class WebViewPool(
   private val onHistoryRecord: (title: String, url: String) -> Unit,
   private val onEnterFullscreen: (View, WebChromeClient.CustomViewCallback) -> Unit,
   private val onExitFullscreen: () -> Unit,
+  private val onShowFileChooserRequest: (ValueCallback<Array<Uri>>, WebChromeClient.FileChooserParams) -> Unit,
+  private val onLongPressTarget: (LongPressTarget) -> Unit,
   private val isBlockTrackersEnabled: () -> Boolean,
   private val isYLiteEnabled: () -> Boolean,
   private val isDesktopModeEnabled: () -> Boolean,
 ) {
   private val views = LinkedHashMap<String, WebView>()
   private var prewarmedWebView: WebView? = null
+  private val mainHandler = Handler(Looper.getMainLooper())
   val thumbnails = mutableStateMapOf<String, ImageBitmap>()
   private val desktopUa =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36"
 
-  /** Captures a lightweight (~320px wide, RGB_565) preview of a tab for Chrome-style tab cards. */
+  /** Captures a lightweight (~340px wide, RGB_565) preview of a tab for Chrome-style tab cards. */
   fun captureThumbnail(tabId: String) {
     val wv = views[tabId] ?: return
     if (wv.width <= 0 || wv.height <= 0) return
@@ -56,10 +75,6 @@ class WebViewPool(
       wv.draw(canvas)
       thumbnails[tabId] = bmp.asImageBitmap()
     }
-  }
-
-  fun clearThumbnail(tabId: String) {
-    thumbnails.remove(tabId)
   }
 
   /** Pre-initializes Chromium WebView on idle so first navigation has zero cold-start lag. */
@@ -123,6 +138,138 @@ class WebViewPool(
     views.keys.toList().forEach { destroy(it) }
   }
 
+  /** Downloads any HTTP/HTTPS, data:, or blob: URL (including images from long-press menu). */
+  fun downloadUrl(
+    url: String,
+    userAgent: String? = null,
+    contentDisposition: String? = null,
+    mimeType: String? = null,
+    referer: String? = null,
+    sourceWebView: WebView? = null,
+  ) {
+    when {
+      url.startsWith("data:", ignoreCase = true) -> {
+        saveDataUrl(url, null, mimeType)
+      }
+      url.startsWith("blob:", ignoreCase = true) -> {
+        val wv = sourceWebView ?: views.values.lastOrNull()
+        if (wv != null) {
+          val safeUrl = url.replace("\\", "\\\\").replace("'", "\\'")
+          val safeMime = (mimeType ?: "").replace("'", "")
+          val guessedName = URLUtil.guessFileName(url, contentDisposition, mimeType).replace("'", "")
+          val js = """
+            (function() {
+              fetch('$safeUrl')
+                .then(function(r) { return r.blob(); })
+                .then(function(b) {
+                  var reader = new FileReader();
+                  reader.onloadend = function() {
+                    if (window.AstraDownloadBridge) {
+                      window.AstraDownloadBridge.saveDataUrl(reader.result, '$guessedName', b.type || '$safeMime');
+                    }
+                  };
+                  reader.readAsDataURL(b);
+                })
+                .catch(function() {});
+            })();
+          """.trimIndent()
+          wv.evaluateJavascript(js, null)
+        } else {
+          showToast("Не удалось скачать blob-файл")
+        }
+      }
+      url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true) -> {
+        runCatching {
+          val resolvedMime = mimeType?.takeIf { it.isNotBlank() && it != "application/octet-stream" }
+            ?: guessMimeFromUrl(url)
+          var fileName = URLUtil.guessFileName(url, contentDisposition, resolvedMime)
+          if (fileName.endsWith(".bin") && resolvedMime != null) {
+            val ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(resolvedMime)
+            if (!ext.isNullOrBlank()) fileName = fileName.removeSuffix(".bin") + "." + ext
+          }
+          val request = DownloadManager.Request(Uri.parse(url)).apply {
+            if (!resolvedMime.isNullOrBlank()) setMimeType(resolvedMime)
+            val ua = userAgent ?: WebSettings.getDefaultUserAgent(context)
+            addRequestHeader("User-Agent", ua)
+            CookieManager.getInstance().getCookie(url)?.takeIf { it.isNotBlank() }?.let { cookie ->
+              addRequestHeader("Cookie", cookie)
+            }
+            if (!referer.isNullOrBlank()) {
+              addRequestHeader("Referer", referer)
+            }
+            setTitle(fileName)
+            setDescription("Astra Browser")
+            setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+          }
+          val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+          dm.enqueue(request)
+          showToast("Загрузка: $fileName")
+        }.onFailure {
+          showToast("Не удалось скачать файл")
+        }
+      }
+      else -> showToast("Неподдерживаемый тип ссылки")
+    }
+  }
+
+  private fun saveDataUrl(dataUrl: String, preferredName: String?, fallbackMime: String?) {
+    runCatching {
+      val commaIdx = dataUrl.indexOf(',')
+      if (commaIdx <= 0) throw IllegalArgumentException("Invalid data URL")
+      val header = dataUrl.substring(5, commaIdx)
+      val payload = dataUrl.substring(commaIdx + 1)
+      val mime = header.substringBefore(';').ifBlank { fallbackMime ?: "application/octet-stream" }
+      val bytes = if (header.contains(";base64", ignoreCase = true)) {
+        Base64.decode(payload, Base64.DEFAULT)
+      } else {
+        Uri.decode(payload).toByteArray(Charsets.UTF_8)
+      }
+      val ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: "bin"
+      val fileName = preferredName?.takeIf { it.isNotBlank() && !it.endsWith(".bin") }
+        ?: "astra_${System.currentTimeMillis()}.$ext"
+
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val values = ContentValues().apply {
+          put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+          put(MediaStore.Downloads.MIME_TYPE, mime)
+          put(MediaStore.Downloads.IS_PENDING, 1)
+        }
+        val resolver = context.contentResolver
+        val itemUri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+          ?: throw IllegalStateException("MediaStore insert failed")
+        resolver.openOutputStream(itemUri)?.use { it.write(bytes) }
+        values.clear()
+        values.put(MediaStore.Downloads.IS_PENDING, 0)
+        resolver.update(itemUri, values, null, null)
+      } else {
+        @Suppress("DEPRECATION")
+        val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        dir.mkdirs()
+        FileOutputStream(File(dir, fileName)).use { it.write(bytes) }
+      }
+      showToast("Сохранено в Загрузки: $fileName")
+    }.onFailure {
+      showToast("Не удалось сохранить файл")
+    }
+  }
+
+  private fun guessMimeFromUrl(url: String): String? {
+    val ext = MimeTypeMap.getFileExtensionFromUrl(url)?.lowercase() ?: return null
+    return MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+  }
+
+  private fun showToast(msg: String) {
+    mainHandler.post { Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() }
+  }
+
+  private inner class DownloadJsBridge {
+    @JavascriptInterface
+    fun saveDataUrl(dataUrl: String, fileName: String?, mimeType: String?) {
+      saveDataUrl(dataUrl, fileName, mimeType)
+    }
+  }
+
   @SuppressLint("SetJavaScriptEnabled")
   private fun configureWebView(wv: WebView, tabId: String, isIncognito: Boolean): WebView {
     return wv.apply {
@@ -131,6 +278,8 @@ class WebViewPool(
       isFocusable = true
       isFocusableInTouchMode = true
       overScrollMode = View.OVER_SCROLL_NEVER
+
+      addJavascriptInterface(DownloadJsBridge(), "AstraDownloadBridge")
 
       settings.apply {
         javaScriptEnabled = true
@@ -141,6 +290,8 @@ class WebViewPool(
         builtInZoomControls = true
         displayZoomControls = false
         setSupportZoom(true)
+        allowFileAccess = true
+        allowContentAccess = true
         mediaPlaybackRequiresUserGesture = false
         mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         javaScriptCanOpenWindowsAutomatically = false
@@ -153,23 +304,33 @@ class WebViewPool(
 
       CookieManager.getInstance().setAcceptThirdPartyCookies(this, !isIncognito)
 
-      setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
-        runCatching {
-          val request = DownloadManager.Request(Uri.parse(url)).apply {
-            setMimeType(mimeType)
-            addRequestHeader("User-Agent", userAgent)
-            val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
-            setTitle(fileName)
-            setDescription("Astra Browser")
-            setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+      setOnLongClickListener { view ->
+        val hit = (view as? WebView)?.hitTestResult ?: return@setOnLongClickListener false
+        val extra = hit.extra?.takeIf { it.isNotBlank() } ?: return@setOnLongClickListener false
+        when (hit.type) {
+          WebView.HitTestResult.IMAGE_TYPE,
+          WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE,
+          -> {
+            onLongPressTarget(LongPressTarget(url = extra, isImage = true))
+            true
           }
-          val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-          dm.enqueue(request)
-          Toast.makeText(context, "Загрузка начата", Toast.LENGTH_SHORT).show()
-        }.onFailure {
-          Toast.makeText(context, "Не удалось скачать файл", Toast.LENGTH_SHORT).show()
+          WebView.HitTestResult.SRC_ANCHOR_TYPE -> {
+            onLongPressTarget(LongPressTarget(url = extra, isImage = false))
+            true
+          }
+          else -> false
         }
+      }
+
+      setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+        downloadUrl(
+          url = url,
+          userAgent = userAgent,
+          contentDisposition = contentDisposition,
+          mimeType = mimeType,
+          referer = this.url,
+          sourceWebView = this,
+        )
       }
 
       webViewClient = object : WebViewClient() {
@@ -262,6 +423,16 @@ class WebViewPool(
               view?.canGoForward() ?: false,
             )
           }
+        }
+
+        override fun onShowFileChooser(
+          webView: WebView?,
+          filePathCallback: ValueCallback<Array<Uri>>?,
+          fileChooserParams: FileChooserParams?,
+        ): Boolean {
+          if (filePathCallback == null || fileChooserParams == null) return false
+          onShowFileChooserRequest(filePathCallback, fileChooserParams)
+          return true
         }
 
         override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {

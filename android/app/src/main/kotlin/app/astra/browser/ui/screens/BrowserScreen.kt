@@ -1,6 +1,8 @@
 package app.astra.browser.ui.screens
 
+import android.app.Activity
 import android.app.role.RoleManager
+import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -10,6 +12,7 @@ import android.os.Build
 import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.widget.FrameLayout
 import android.widget.Toast
@@ -97,6 +100,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import app.astra.browser.engine.LongPressTarget
 import app.astra.browser.engine.WebViewPool
 import app.astra.browser.model.SearchEngine
 import app.astra.browser.ui.AstraViewModel
@@ -128,6 +132,26 @@ fun BrowserScreen(
   var showOmnibox by remember { mutableStateOf(false) }
   var fullscreenView by remember { mutableStateOf<View?>(null) }
   var fullscreenCallback by remember { mutableStateOf<WebChromeClient.CustomViewCallback?>(null) }
+  var longPressTarget by remember { mutableStateOf<LongPressTarget?>(null) }
+  var pendingFileCallback by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
+
+  val fileChooserLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.StartActivityForResult(),
+  ) { result ->
+    val cb = pendingFileCallback
+    pendingFileCallback = null
+    if (cb == null) return@rememberLauncherForActivityResult
+    val uris = if (result.resultCode == Activity.RESULT_OK && result.data != null) {
+      val data = result.data!!
+      val clip = data.clipData
+      when {
+        clip != null && clip.itemCount > 0 -> Array(clip.itemCount) { i -> clip.getItemAt(i).uri }
+        data.data != null -> arrayOf(data.data!!)
+        else -> null
+      }
+    } else null
+    cb.onReceiveValue(uris)
+  }
 
   val roleLauncher = rememberLauncherForActivityResult(
     contract = ActivityResultContracts.StartActivityForResult(),
@@ -185,6 +209,23 @@ fun BrowserScreen(
         fullscreenView = null
         fullscreenCallback = null
       },
+      onShowFileChooserRequest = { callback, params ->
+        pendingFileCallback?.onReceiveValue(null)
+        pendingFileCallback = callback
+        runCatching {
+          val intent = params.createIntent().apply {
+            if (params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
+              putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            }
+          }
+          fileChooserLauncher.launch(intent)
+        }.onFailure {
+          pendingFileCallback = null
+          callback.onReceiveValue(null)
+          Toast.makeText(context, "Не удалось открыть выбор файла", Toast.LENGTH_SHORT).show()
+        }
+      },
+      onLongPressTarget = { target -> longPressTarget = target },
       isBlockTrackersEnabled = { viewModel.state.value.settings.blockTrackers },
       isYLiteEnabled = { viewModel.state.value.settings.yLiteEnabled },
       isDesktopModeEnabled = { viewModel.state.value.settings.desktopMode },
@@ -602,6 +643,38 @@ fun BrowserScreen(
       onRemoveBookmark = { viewModel.removeBookmark(it) },
       onClearHistory = { viewModel.clearHistory() },
       onDismiss = { bookmarksHistoryInitialTab = null },
+    )
+  }
+
+  longPressTarget?.let { target ->
+    MediaContextSheet(
+      url = target.url,
+      isImage = target.isImage,
+      onOpenNewTab = {
+        if (!activeTab.isStartPage) pool.captureThumbnail(activeTab.id)
+        val tab = viewModel.openNewTab(target.url, isIncognito = activeTab.isIncognito)
+        pool.getOrCreate(tab.id, tab.isIncognito).loadUrl(tab.url)
+      },
+      onDownload = {
+        pool.downloadUrl(
+          url = target.url,
+          referer = activeTab.url,
+          sourceWebView = pool.getExisting(activeTab.id),
+        )
+      },
+      onCopyLink = {
+        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText("Astra", target.url))
+        Toast.makeText(context, "Ссылка скопирована", Toast.LENGTH_SHORT).show()
+      },
+      onShare = {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+          type = "text/plain"
+          putExtra(Intent.EXTRA_TEXT, target.url)
+        }
+        context.startActivity(Intent.createChooser(intent, "Поделиться"))
+      },
+      onDismiss = { longPressTarget = null },
     )
   }
 }

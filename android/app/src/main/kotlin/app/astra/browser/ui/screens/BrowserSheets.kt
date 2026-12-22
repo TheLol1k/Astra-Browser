@@ -37,11 +37,14 @@ import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DesktopWindows
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
@@ -1082,5 +1085,70 @@ private fun SheetTabChip(label: String, selected: Boolean, accent: Color, onClic
       .padding(horizontal = 14.dp, vertical = 7.dp),
   ) {
     Text(label, color = if (selected) accent else AstraTextSecondary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+  }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MediaContextSheet(
+  url: String,
+  isImage: Boolean,
+  onOpenNewTab: () -> Unit,
+  onDownload: () -> Unit,
+  onCopyLink: () -> Unit,
+  onShare: () -> Unit,
+  onDismiss: () -> Unit,
+) {
+  ModalBottomSheet(
+    onDismissRequest = onDismiss,
+    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    containerColor = AstraSurface,
+  ) {
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .navigationBarsPadding()
+        .padding(bottom = 14.dp),
+    ) {
+      Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+        Text(
+          text = if (isImage) "Изображение" else "Ссылка",
+          color = Color.White,
+          fontSize = 16.sp,
+          fontWeight = FontWeight.SemiBold,
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+          text = url,
+          color = AstraTextSecondary,
+          fontSize = 12.sp,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
+        )
+      }
+
+      Spacer(Modifier.height(8.dp))
+      HorizontalDivider(color = AstraHairline)
+      Spacer(Modifier.height(4.dp))
+
+      MenuListRow(Icons.Rounded.OpenInNew, "Открыть в новой вкладке") {
+        onDismiss()
+        onOpenNewTab()
+      }
+      if (isImage) {
+        MenuListRow(Icons.Rounded.Download, "Скачать изображение") {
+          onDismiss()
+          onDownload()
+        }
+      }
+      MenuListRow(Icons.Rounded.ContentCopy, "Копировать ссылку") {
+        onDismiss()
+        onCopyLink()
+      }
+      MenuListRow(Icons.Rounded.Share, "Поделиться") {
+        onDismiss()
+        onShare()
+      }
+    }
   }
 }

@@ -37,16 +37,23 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
   val state: StateFlow<AstraUiState> = _state.asStateFlow()
 
   private fun createInitialState(): AstraUiState {
-    val firstTab = BrowserTab()
+    val restored = store.loadSession()
+    val tabs = restored?.first ?: listOf(BrowserTab())
+    val activeId = restored?.second ?: tabs.first().id
     return AstraUiState(
-      tabs = listOf(firstTab),
-      activeTabId = firstTab.id,
+      tabs = tabs,
+      activeTabId = activeId,
       settings = store.loadSettings(),
       quickLinks = store.loadQuickLinks(),
       bookmarks = store.loadBookmarks(),
       history = store.loadHistory(),
       memoryMb = 0,
     )
+  }
+
+  private fun persistCurrentSession() {
+    val s = _state.value
+    store.saveSession(s.tabs, s.activeTabId)
   }
 
   /** Measures RAM on-demand (when opening menu/tabs) instead of polling continuously. */
@@ -125,6 +132,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         findInPageQuery = null,
       )
     }
+    persistCurrentSession()
     return url
   }
 
@@ -145,6 +153,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         findInPageQuery = null,
       )
     }
+    persistCurrentSession()
     return tab
   }
 
@@ -159,6 +168,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         },
       )
     }
+    persistCurrentSession()
   }
 
   fun switchAdjacentTab(delta: Int): Boolean {
@@ -183,11 +193,13 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         s.copy(tabs = remaining, activeTabId = newActive, findInPageQuery = null)
       }
     }
+    persistCurrentSession()
   }
 
   fun closeAllTabs() {
     val fresh = BrowserTab()
     _state.update { it.copy(tabs = listOf(fresh), activeTabId = fresh.id, findInPageQuery = null) }
+    persistCurrentSession()
   }
 
   fun goHomeActiveTab() {
@@ -208,6 +220,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         findInPageQuery = null,
       )
     }
+    persistCurrentSession()
   }
 
   fun updateTabFromEngine(
@@ -219,6 +232,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
     canBack: Boolean,
     canForward: Boolean,
   ) {
+    val shouldSave = !url.isNullOrBlank() || !title.isNullOrBlank()
     _state.update { s ->
       s.copy(
         tabs = s.tabs.map { tab ->
@@ -235,6 +249,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
         },
       )
     }
+    if (shouldSave) persistCurrentSession()
   }
 
   fun markTabsHibernated(tabIds: List<String>) {

@@ -8,6 +8,7 @@ import app.astra.browser.model.AstraClockStyle
 import app.astra.browser.model.AstraSettings
 import app.astra.browser.model.AstraWallpaper
 import app.astra.browser.model.BookmarkItem
+import app.astra.browser.model.BrowserTab
 import app.astra.browser.model.HistoryItem
 import app.astra.browser.model.QuickLink
 import app.astra.browser.model.SearchEngine
@@ -130,6 +131,50 @@ class AstraStore(context: Context) {
       })
     }
     prefs.edit().putString("history", arr.toString()).apply()
+  }
+
+  fun loadSession(): Pair<List<BrowserTab>, String>? {
+    val raw = prefs.getString("session_tabs", null) ?: return null
+    return runCatching {
+      val arr = JSONArray(raw)
+      val activeId = prefs.getString("session_active_id", "") ?: ""
+      val tabs = (0 until arr.length()).map { i ->
+        val o = arr.getJSONObject(i)
+        val id = o.optString("id").ifBlank { java.util.UUID.randomUUID().toString() }
+        val url = o.optString("url")
+        val title = o.optString("title").ifBlank { if (url.isBlank()) "Новая вкладка" else url }
+        BrowserTab(
+          id = id,
+          url = url,
+          title = title,
+          isIncognito = false,
+          isHibernated = url.isNotBlank() && id != activeId,
+        )
+      }
+      if (tabs.isEmpty()) null
+      else {
+        val resolvedActive = tabs.firstOrNull { it.id == activeId }?.id ?: tabs.last().id
+        tabs to resolvedActive
+      }
+    }.getOrNull()
+  }
+
+  fun saveSession(tabs: List<BrowserTab>, activeTabId: String) {
+    val regular = tabs.filterNot { it.isIncognito }
+    val toSave = regular.ifEmpty { listOf(BrowserTab()) }
+    val arr = JSONArray()
+    toSave.forEach { t ->
+      arr.put(JSONObject().apply {
+        put("id", t.id)
+        put("url", t.url)
+        put("title", t.title)
+      })
+    }
+    val resolvedActive = toSave.firstOrNull { it.id == activeTabId }?.id ?: toSave.last().id
+    prefs.edit()
+      .putString("session_tabs", arr.toString())
+      .putString("session_active_id", resolvedActive)
+      .apply()
   }
 
   companion object {

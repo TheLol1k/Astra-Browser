@@ -74,6 +74,7 @@ class Strip(QTabBar):
         self.pages=QStackedWidget()
         self.pages.setMinimumSize(0,0)
         self.vertical=False
+        self.rail_width=208
         self.accent="#bda4ff"
         self.hot=self.cross=self.drag=-1
         self.setMouseTracking(True)
@@ -106,8 +107,8 @@ class Strip(QTabBar):
         self.pages.removeWidget(v)
         self.hot=self.cross=self.drag=-1
         self.updateGeometry()
-    def tabSizeHint(self,i):return QSize(208 if self.vertical else 232,42)
-    def minimumTabSizeHint(self,i):return QSize(208 if self.vertical else 105,42)
+    def tabSizeHint(self,i):return QSize(self.rail_width if self.vertical else 232,42)
+    def minimumTabSizeHint(self,i):return QSize(self.rail_width if self.vertical else 105,42)
     def closeRect(self,i):
         r=self.tabRect(i)
         return QRect(r.right()-30,r.top()+10,22,22)
@@ -157,6 +158,10 @@ class Strip(QTabBar):
             view=self.widget(i)
             asleep=view and view.page().lifecycleState()==QWebEnginePage.LifecycleState.Discarded
             if asleep:p.setOpacity(.48)
+            if self.vertical and self.rail_width<84:
+                self.tabIcon(i).paint(p,QRect(r.center().x()-9,r.y()+12,18,18))
+                p.setOpacity(1)
+                continue
             self.tabIcon(i).paint(p,QRect(r.x()+15,r.y()+12,18,18))
             f=self.font()
             f.setPixelSize(13)
@@ -257,6 +262,27 @@ class Browser(QMainWindow):
         QShortcut(QKeySequence("Ctrl+Shift+A"),self,activated=self.tab_list)
         self.dock=layout
         layout.addWidget(self.rail)
+        self.grip=QWidget()
+        self.grip.setFixedWidth(5)
+        self.grip.setCursor(Qt.SizeHorCursor)
+        self.grip.setObjectName("grip")
+        self.grip.hide()
+        self._resizing=False
+        def grip_press(e):
+            if e.button()==Qt.LeftButton:self._resizing=True
+        def grip_move(e):
+            if not self._resizing:return
+            gp=self.mapFromGlobal(e.globalPosition().toPoint()).x()
+            w=gp if self.side=="left" else self.width()-gp
+            self.set_rail_width(max(54,min(320,w)))
+        def grip_release(e):
+            if self._resizing:
+                self._resizing=False
+                self.save_ui()
+        self.grip.mousePressEvent=grip_press
+        self.grip.mouseMoveEvent=grip_move
+        self.grip.mouseReleaseEvent=grip_release
+        layout.addWidget(self.grip)
         self.content=QWidget()
         column=QVBoxLayout(self.content)
         column.setContentsMargins(0,0,0,0)
@@ -264,14 +290,16 @@ class Browser(QMainWindow):
         column.addWidget(self.bar)
         column.addWidget(self.tabs.pages,1)
         layout.addWidget(self.content,1)
-        self.arrange("top")
+        self._ui_loaded=False
+        self.load_ui()
+        self._ui_loaded=True
         self.setMinimumSize(530,380)
         if os.name=="nt":
             import ctypes as ct
             for key,val in [(20,1),(35,0x1b110e)]:
                 num=ct.c_int(val)
                 ct.windll.dwmapi.DwmSetWindowAttribute(ct.c_void_p(int(self.winId())),key,ct.byref(num),4)
-        self.paint("#bda4ff")
+        self.paint(getattr(self,"_saved_color","#bda4ff"))
         self.previous=None
         self.auto=not (DATA/"disable-sleep").exists()
         self.timer=QTimer(self)
@@ -292,7 +320,27 @@ class Browser(QMainWindow):
             a.triggered.connect(lambda checked=False,v=self.tabs.widget(i):self.tabs.setCurrentIndex(self.tabs.indexOf(v)))
         menu.exec(self.list_button.mapToGlobal(self.list_button.rect().bottomLeft()))
         menu.deleteLater()
-    def arrange(self,side):
+    def load_ui(self):
+        cfg={}
+        try:cfg=json.loads((DATA/"ui.json").read_text(encoding="utf-8"))
+        except Exception:pass
+        self.tabs.rail_width=max(54,min(320,int(cfg.get("rail_width",208))))
+        side=cfg.get("side","top")
+        if side not in ("top","left","right","bottom"):side="top"
+        self.arrange(side,save=False)
+        color=cfg.get("color","#bda4ff")
+        if isinstance(color,str) and color.startswith("#") and len(color)==7:self._saved_color=color
+        else:self._saved_color="#bda4ff"
+    def save_ui(self):
+        if not getattr(self,"_ui_loaded",False):return
+        try:(DATA/"ui.json").write_text(json.dumps({"side":getattr(self,"side","top"),"rail_width":self.tabs.rail_width,"color":self.tabs.accent}),encoding="utf-8")
+        except OSError:pass
+    def set_rail_width(self,w):
+        self.tabs.rail_width=w
+        self.rail.setFixedWidth(w)
+        self.tabs.updateGeometry()
+        self.tabs.update()
+    def arrange(self,side,save=True):
         if getattr(self,"side",None)==side:return
         self.side=side
         vertical=side in ("left","right")
@@ -302,8 +350,15 @@ class Browser(QMainWindow):
         self.row.setDirection(QBoxLayout.TopToBottom if vertical else QBoxLayout.LeftToRight)
         self.tabs.setSizePolicy(QSizePolicy.Fixed if vertical else QSizePolicy.Maximum,QSizePolicy.Maximum if vertical else QSizePolicy.Fixed)
         self.dock.setDirection({"left":QBoxLayout.LeftToRight,"right":QBoxLayout.RightToLeft,"top":QBoxLayout.TopToBottom,"bottom":QBoxLayout.BottomToTop}[side])
+        self.grip.setVisible(vertical)
+        if vertical:
+            self.rail.setFixedWidth(self.tabs.rail_width)
+        else:
+            self.rail.setMinimumWidth(0)
+            self.rail.setMaximumWidth(16777215)
         self.tabs.updateGeometry()
         self.rail.updateGeometry()
+        if save:self.save_ui()
     def history_buttons(self):
         v=self.current()
         self.back.setEnabled(bool(v and v.history().canGoBack()))
@@ -343,6 +398,7 @@ class Browser(QMainWindow):
     def paint(self,color):
         self.tabs.accent=color
         self.tabs.update()
+        self.save_ui()
         def icon(name,ink):
             svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24"><path d="{self.icons[name]}" fill="none" stroke="{ink}" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/></svg>'
             pix=QPixmap()
