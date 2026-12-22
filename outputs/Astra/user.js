@@ -27,3 +27,24 @@ user_pref("browser.contentblocking.category", "strict");
 user_pref("privacy.trackingprotection.enabled", true);
 user_pref("privacy.trackingprotection.socialtracking.enabled", true);
 user_pref("astra.adblock.enabled", true);
+
+// Astra RAM reduction profile (Gecko / Firefox)
+user_pref("dom.ipc.processCount", 2);
+user_pref("dom.ipc.processCount.webIsolated", 1);
+user_pref("dom.ipc.keepProcessesAlive.web", 0);
+user_pref("dom.ipc.processPrelaunch.fission.number", 0);
+user_pref("accessibility.force_disabled", 1);
+user_pref("browser.ml.enable", false);
+user_pref("browser.ml.chat.enabled", false);
+user_pref("browser.ml.linkPreview.enabled", false);
+user_pref("browser.tabs.groups.smart.enabled", false);
+user_pref("extensions.pocket.enabled", false);
+user_pref("image.mem.surfacecache.max_size_kb", 65536);
+user_pref("image.mem.surfacecache.min_expiration_ms", 15000);
+user_pref("image.mem.decode_bytes_at_a_time", 16384);
+user_pref("media.memory_cache_max_size", 16384);
+user_pref("media.memory_caches_combined_limit_kb", 65536);
+user_pref("browser.cache.memory.max_entry_size", 2048);
+user_pref("javascript.options.mem.high_water_mark", 64);
+user_pref("browser.sessionstore.max_tabs_undo", 5);
+user_pref("browser.sessionstore.max_windows_undo", 1);

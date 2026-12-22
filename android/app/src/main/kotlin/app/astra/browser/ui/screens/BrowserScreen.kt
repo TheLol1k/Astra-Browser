@@ -305,6 +305,7 @@ fun BrowserScreen(
   val topBarComposable: @Composable () -> Unit = {
     AstraTopBar(
       activeTab = activeTab,
+      tabCount = state.tabs.size,
       accent = accent,
       onBack = {
         val wv = pool.getExisting(activeTab.id)
@@ -328,6 +329,11 @@ fun BrowserScreen(
       onMenuClick = {
         viewModel.refreshMemorySnapshot()
         showMenuSheet = true
+      },
+      onTabsClick = {
+        if (!activeTab.isStartPage) pool.captureThumbnail(activeTab.id)
+        viewModel.refreshMemorySnapshot()
+        showTabSwitcher = true
       },
     )
   }
@@ -370,6 +376,7 @@ fun BrowserScreen(
           StartPage(
             settings = state.settings,
             quickLinks = state.quickLinks,
+            tabCount = state.tabs.size,
             isIncognito = activeTab.isIncognito,
             onNavigate = { navigateCurrent(it) },
             onOpenOmnibox = { showOmnibox = true },
@@ -377,6 +384,10 @@ fun BrowserScreen(
             onOpenMenu = {
               viewModel.refreshMemorySnapshot()
               showMenuSheet = true
+            },
+            onOpenTabs = {
+              viewModel.refreshMemorySnapshot()
+              showTabSwitcher = true
             },
             onAddQuickLink = { title, url -> viewModel.addQuickLink(title, url) },
             onRemoveQuickLink = { viewModel.removeQuickLink(it) },
@@ -409,34 +420,6 @@ fun BrowserScreen(
                 )
               }
             },
-          )
-        }
-
-        // Floating Tabs button in bottom-right corner (bigger & easy thumb reach)
-        Box(
-          modifier = Modifier
-            .align(Alignment.BottomEnd)
-            .padding(end = 18.dp, bottom = 18.dp)
-            .size(48.dp)
-            .clip(RoundedCornerShape(15.dp))
-            .background(Color(0xE6141829))
-            .border(
-              width = 1.8.dp,
-              color = if (activeTab.isIncognito) accent else Color.White.copy(alpha = 0.72f),
-              shape = RoundedCornerShape(15.dp),
-            )
-            .clickable {
-              if (!activeTab.isStartPage) pool.captureThumbnail(activeTab.id)
-              viewModel.refreshMemorySnapshot()
-              showTabSwitcher = true
-            },
-          contentAlignment = Alignment.Center,
-        ) {
-          Text(
-            text = if (state.tabs.size > 99) "∞" else state.tabs.size.toString(),
-            color = if (activeTab.isIncognito) accent else Color.White,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
           )
         }
       }
@@ -742,6 +725,7 @@ fun BrowserScreen(
 @Composable
 private fun AstraTopBar(
   activeTab: app.astra.browser.model.BrowserTab,
+  tabCount: Int,
   accent: Color,
   onBack: () -> Unit,
   onReloadOrStop: () -> Unit,
@@ -749,6 +733,7 @@ private fun AstraTopBar(
   onSwipeTab: (Int) -> Unit,
   onSwipeDownTabs: () -> Unit,
   onMenuClick: () -> Unit,
+  onTabsClick: () -> Unit,
 ) {
   var dragX by remember { mutableFloatStateOf(0f) }
   var dragY by remember { mutableFloatStateOf(0f) }
@@ -860,12 +845,32 @@ private fun AstraTopBar(
         }
       }
 
-      Spacer(Modifier.width(8.dp))
+      Spacer(Modifier.width(6.dp))
 
-      // 3-dots Menu button in top-right
+      // 3-dots Menu button, followed by Tabs button (never covers page content)
       IconButton(onClick = onMenuClick, modifier = Modifier.size(40.dp)) {
         Icon(Icons.Rounded.MoreVert, contentDescription = "Меню", tint = Color.White, modifier = Modifier.size(25.dp))
       }
+
+      Spacer(Modifier.width(6.dp))
+
+      Box(
+        modifier = Modifier
+          .size(32.dp)
+          .clip(RoundedCornerShape(9.dp))
+          .border(1.8.dp, if (activeTab.isIncognito) accent else Color.White.copy(alpha = 0.88f), RoundedCornerShape(9.dp))
+          .clickable(onClick = onTabsClick),
+        contentAlignment = Alignment.Center,
+      ) {
+        Text(
+          text = if (tabCount > 99) "∞" else tabCount.toString(),
+          color = if (activeTab.isIncognito) accent else Color.White,
+          fontSize = 13.sp,
+          fontWeight = FontWeight.Bold,
+        )
+      }
+
+      Spacer(Modifier.width(6.dp))
     }
 
     if (activeTab.isLoading) {

@@ -142,11 +142,13 @@ fun AstraClockText(
 fun StartPage(
   settings: AstraSettings,
   quickLinks: List<QuickLink>,
+  tabCount: Int,
   isIncognito: Boolean,
   onNavigate: (String) -> Unit,
   onOpenOmnibox: () -> Unit,
   onOpenAstraSettings: () -> Unit,
   onOpenMenu: () -> Unit,
+  onOpenTabs: () -> Unit,
   onAddQuickLink: (title: String, url: String) -> Unit,
   onRemoveQuickLink: (id: String) -> Unit,
   modifier: Modifier = Modifier,
@@ -225,16 +227,40 @@ fun StartPage(
           )
         }
 
-        IconButton(
-          onClick = onOpenMenu,
-          modifier = Modifier.size(40.dp),
-        ) {
-          Icon(
-            imageVector = Icons.Rounded.MoreVert,
-            contentDescription = "Меню",
-            tint = Color.White,
-            modifier = Modifier.size(25.dp),
-          )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          IconButton(
+            onClick = onOpenMenu,
+            modifier = Modifier.size(40.dp),
+          ) {
+            Icon(
+              imageVector = Icons.Rounded.MoreVert,
+              contentDescription = "Меню",
+              tint = Color.White,
+              modifier = Modifier.size(25.dp),
+            )
+          }
+
+          Spacer(Modifier.width(10.dp))
+
+          Box(
+            modifier = Modifier
+              .size(32.dp)
+              .clip(RoundedCornerShape(9.dp))
+              .border(
+                width = 1.8.dp,
+                color = if (isIncognito) accent else Color.White.copy(alpha = 0.88f),
+                shape = RoundedCornerShape(9.dp),
+              )
+              .clickable(onClick = onOpenTabs),
+            contentAlignment = Alignment.Center,
+          ) {
+            Text(
+              text = if (tabCount > 99) "∞" else tabCount.toString(),
+              color = if (isIncognito) accent else Color.White,
+              fontSize = 13.sp,
+              fontWeight = FontWeight.Bold,
+            )
+          }
         }
       }
 
