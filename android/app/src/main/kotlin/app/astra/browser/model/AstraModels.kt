@@ -55,6 +55,19 @@ enum class AstraClockStyle(
   }
 }
 
+enum class WebThemeMode(
+  val id: String,
+  val label: String,
+) {
+  SYSTEM("system", "Как в системе"),
+  DARK("dark", "Тёмная"),
+  LIGHT("light", "Светлая");
+
+  companion object {
+    fun fromId(id: String?): WebThemeMode = entries.firstOrNull { it.id == id } ?: SYSTEM
+  }
+}
+
 enum class SearchEngine(
   val id: String,
   val label: String,
@@ -148,6 +161,7 @@ data class AstraSettings(
   val yLiteEnabled: Boolean = true,
   val blockTrackers: Boolean = true,
   val desktopMode: Boolean = false,
+  val webThemeMode: WebThemeMode = WebThemeMode.SYSTEM,
   val onboardingDone: Boolean = false,
   val neverAskDefaultBrowser: Boolean = false,
 )

@@ -126,6 +126,7 @@ fun BrowserScreen(
   var showTabSwitcher by remember { mutableStateOf(false) }
   var showMenuSheet by remember { mutableStateOf(false) }
   var showAstraSettings by remember { mutableStateOf(false) }
+  var showWebThemeSheet by remember { mutableStateOf(false) }
   var showWelcomeSheet by remember { mutableStateOf(false) }
   var showDefaultBrowserSheet by remember { mutableStateOf(false) }
   var defaultPromptCheckedThisLaunch by remember { mutableStateOf(false) }
@@ -232,6 +233,7 @@ fun BrowserScreen(
       isBlockTrackersEnabled = { viewModel.state.value.settings.blockTrackers },
       isYLiteEnabled = { viewModel.state.value.settings.yLiteEnabled },
       isDesktopModeEnabled = { viewModel.state.value.settings.desktopMode },
+      getWebThemeMode = { viewModel.state.value.settings.webThemeMode },
     )
   }
 
@@ -581,6 +583,7 @@ fun BrowserScreen(
       onToggleYLite = { viewModel.updateSettings { it.copy(yLiteEnabled = !it.yLiteEnabled) } },
       onToggleShield = { viewModel.updateSettings { it.copy(blockTrackers = !it.blockTrackers) } },
       onOpenAstraSettings = { showAstraSettings = true },
+      onOpenWebTheme = { showWebThemeSheet = true },
       onOpenBookmarks = { bookmarksHistoryInitialTab = 0 },
       onOpenHistory = { bookmarksHistoryInitialTab = 1 },
       onOpenDownloads = { showDownloadsSheet = true },
@@ -605,6 +608,18 @@ fun BrowserScreen(
       onSelectWallpaper = { viewModel.setWallpaper(it) },
       onRequestDefaultBrowser = { launchDefaultBrowserRequest() },
       onDismiss = { showAstraSettings = false },
+    )
+  }
+
+  if (showWebThemeSheet) {
+    WebThemeSheet(
+      current = state.settings.webThemeMode,
+      accent = accent,
+      onSelect = { mode ->
+        viewModel.setWebThemeMode(mode)
+        pool.applyWebTheme(mode)
+      },
+      onDismiss = { showWebThemeSheet = false },
     )
   }
 

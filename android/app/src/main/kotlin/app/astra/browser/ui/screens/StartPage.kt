@@ -358,13 +358,14 @@ fun StartPage(
               url = link.url,
               title = link.title,
               fallbackColor = Color(link.colorHex),
-              modifier = Modifier.size(50.dp),
+              modifier = Modifier.size(54.dp),
             )
-            Spacer(Modifier.height(7.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
               text = link.title,
-              color = Color.White.copy(alpha = 0.86f),
+              color = Color.White.copy(alpha = 0.88f),
               fontSize = 12.sp,
+              fontWeight = FontWeight.Medium,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
               textAlign = TextAlign.Center,
@@ -382,23 +383,25 @@ fun StartPage(
           ) {
             Box(
               modifier = Modifier
-                .size(50.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(Color(0x18FFFFFF)),
+                .size(54.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color(0x1EFFFFFF))
+                .border(0.8.dp, Color(0x26FFFFFF), RoundedCornerShape(16.dp)),
               contentAlignment = Alignment.Center,
             ) {
               Icon(
                 imageVector = Icons.Rounded.Add,
                 contentDescription = "Добавить сайт",
-                tint = Color.White.copy(alpha = 0.72f),
-                modifier = Modifier.size(22.dp),
+                tint = Color.White.copy(alpha = 0.78f),
+                modifier = Modifier.size(23.dp),
               )
             }
-            Spacer(Modifier.height(7.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
               text = "Добавить",
-              color = Color.White.copy(alpha = 0.56f),
+              color = Color.White.copy(alpha = 0.62f),
               fontSize = 12.sp,
+              fontWeight = FontWeight.Medium,
               maxLines = 1,
             )
           }

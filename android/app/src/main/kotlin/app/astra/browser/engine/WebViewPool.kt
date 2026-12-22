@@ -5,6 +5,7 @@ import android.app.DownloadManager
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import app.astra.browser.data.AstraShield
 import app.astra.browser.model.DownloadItem
+import app.astra.browser.model.WebThemeMode
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -54,6 +56,7 @@ class WebViewPool(
   private val isBlockTrackersEnabled: () -> Boolean,
   private val isYLiteEnabled: () -> Boolean,
   private val isDesktopModeEnabled: () -> Boolean,
+  private val getWebThemeMode: () -> WebThemeMode,
 ) {
   private val views = LinkedHashMap<String, WebView>()
   private var prewarmedWebView: WebView? = null
@@ -132,6 +135,75 @@ class WebViewPool(
         wv.reload()
       }
     }
+  }
+
+  private fun isSystemDark(): Boolean {
+    val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+    return night == Configuration.UI_MODE_NIGHT_YES
+  }
+
+  private fun applyWebThemeToView(wv: WebView, mode: WebThemeMode, injectNow: Boolean) {
+    val wantDark = when (mode) {
+      WebThemeMode.DARK -> true
+      WebThemeMode.LIGHT -> false
+      WebThemeMode.SYSTEM -> isSystemDark()
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      wv.settings.isAlgorithmicDarkeningAllowed = wantDark
+    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      @Suppress("DEPRECATION")
+      wv.settings.forceDark = when (mode) {
+        WebThemeMode.DARK -> WebSettings.FORCE_DARK_ON
+        WebThemeMode.LIGHT -> WebSettings.FORCE_DARK_OFF
+        WebThemeMode.SYSTEM -> WebSettings.FORCE_DARK_AUTO
+      }
+    }
+    if (injectNow && !wv.url.isNullOrBlank() && wv.url != "about:blank") {
+      wv.evaluateJavascript(buildWebThemeJs(wantDark), null)
+    }
+  }
+
+  fun applyWebTheme(mode: WebThemeMode) {
+    views.values.forEach { wv ->
+      applyWebThemeToView(wv, mode, injectNow = true)
+    }
+  }
+
+  private fun buildWebThemeJs(dark: Boolean): String {
+    val scheme = if (dark) "dark" else "light"
+    return """
+      (function() {
+        var root = document.documentElement;
+        if (!root) return;
+        root.style.colorScheme = '$scheme';
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (!meta) {
+          meta = document.createElement('meta');
+          meta.name = 'color-scheme';
+          (document.head || root).appendChild(meta);
+        }
+        meta.content = '$scheme';
+        var old = document.getElementById('astra-web-theme-css');
+        if (old) old.remove();
+        if (${if (dark) "true" else "false"}) {
+          var bg = getComputedStyle(document.body || root).backgroundColor;
+          var m = bg && bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+          var isBright = false;
+          if (!m || (m[4] !== undefined && parseFloat(m[4]) === 0)) {
+            isBright = true;
+          } else {
+            var lum = 0.299 * parseInt(m[1]) + 0.587 * parseInt(m[2]) + 0.114 * parseInt(m[3]);
+            if (lum > 175) isBright = true;
+          }
+          if (isBright) {
+            var st = document.createElement('style');
+            st.id = 'astra-web-theme-css';
+            st.textContent = 'html { filter: invert(0.92) hue-rotate(180deg) !important; background: #111 !important; } img, video, picture, canvas, svg, [style*="background-image"] { filter: invert(1) hue-rotate(180deg) !important; }';
+            (document.head || root).appendChild(st);
+          }
+        }
+      })();
+    """.trimIndent()
   }
 
   fun destroyAll() {
@@ -328,6 +400,8 @@ class WebViewPool(
         }
       }
 
+      applyWebThemeToView(this, getWebThemeMode(), injectNow = false)
+
       CookieManager.getInstance().setAcceptThirdPartyCookies(this, !isIncognito)
 
       setOnLongClickListener { view ->
@@ -420,6 +494,7 @@ class WebViewPool(
           if (isBlockTrackersEnabled() || isYLiteEnabled()) {
             view?.evaluateJavascript(AstraShield.GLOBAL_ADBLOCK_JS, null)
           }
+          view?.let { applyWebThemeToView(it, getWebThemeMode(), injectNow = true) }
           view?.postDelayed({ captureThumbnail(tabId) }, 220)
         }
       }

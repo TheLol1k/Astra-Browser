@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
+import androidx.compose.material.icons.rounded.Brightness6
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -93,6 +94,7 @@ import app.astra.browser.model.BookmarkItem
 import app.astra.browser.model.BrowserTab
 import app.astra.browser.model.DownloadItem
 import app.astra.browser.model.HistoryItem
+import app.astra.browser.model.WebThemeMode
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -547,6 +549,7 @@ fun AstraMenuSheet(
   onToggleYLite: () -> Unit,
   onToggleShield: () -> Unit,
   onOpenAstraSettings: () -> Unit,
+  onOpenWebTheme: () -> Unit,
   onOpenBookmarks: () -> Unit,
   onOpenHistory: () -> Unit,
   onOpenDownloads: () -> Unit,
@@ -635,6 +638,11 @@ fun AstraMenuSheet(
         title = "Настройки Astra",
         trailingDot = accent,
       ) { onDismiss(); onOpenAstraSettings() }
+      MenuListRow(
+        icon = Icons.Rounded.Brightness6,
+        title = "Тема браузера",
+        trailing = settings.webThemeMode.label,
+      ) { onDismiss(); onOpenWebTheme() }
 
       Spacer(Modifier.height(4.dp))
       HorizontalDivider(color = AstraHairline)
@@ -1287,6 +1295,68 @@ fun DownloadsSheet(
           }
         }
       }
+    }
+  }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun WebThemeSheet(
+  current: WebThemeMode,
+  accent: Color,
+  onSelect: (WebThemeMode) -> Unit,
+  onDismiss: () -> Unit,
+) {
+  ModalBottomSheet(
+    onDismissRequest = onDismiss,
+    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    containerColor = AstraSurface,
+  ) {
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .navigationBarsPadding()
+        .padding(horizontal = 20.dp, vertical = 8.dp),
+    ) {
+      Text("Тема браузера", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+      Spacer(Modifier.height(4.dp))
+      Text("Применяется к оформлению открытых сайтов", color = AstraTextSecondary, fontSize = 13.sp)
+      Spacer(Modifier.height(14.dp))
+
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        WebThemeMode.entries.forEach { mode ->
+          val selected = mode == current
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .clip(RoundedCornerShape(14.dp))
+              .background(if (selected) accent.copy(alpha = 0.16f) else AstraSurfaceElevated)
+              .border(
+                width = if (selected) 1.5.dp else 1.dp,
+                color = if (selected) accent else AstraHairline,
+                shape = RoundedCornerShape(14.dp),
+              )
+              .clickable {
+                onSelect(mode)
+                onDismiss()
+              }
+              .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            Text(
+              text = mode.label,
+              color = if (selected) accent else Color.White,
+              fontSize = 15.sp,
+              fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            )
+            if (selected) {
+              Icon(Icons.Rounded.Check, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+            }
+          }
+        }
+      }
+      Spacer(Modifier.height(16.dp))
     }
   }
 }

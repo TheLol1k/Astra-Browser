@@ -17,6 +17,7 @@ import app.astra.browser.model.DownloadItem
 import app.astra.browser.model.HistoryItem
 import app.astra.browser.model.QuickLink
 import app.astra.browser.model.SearchEngine
+import app.astra.browser.model.WebThemeMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -355,6 +356,7 @@ class AstraViewModel(application: Application) : AndroidViewModel(application) {
   fun setAccent(accent: AstraAccent) = updateSettings { it.copy(accent = accent) }
   fun setWallpaper(wallpaper: AstraWallpaper) = updateSettings { it.copy(wallpaper = wallpaper) }
   fun setClockStyle(style: AstraClockStyle) = updateSettings { it.copy(clockStyle = style) }
+  fun setWebThemeMode(mode: WebThemeMode) = updateSettings { it.copy(webThemeMode = mode) }
   fun setSearchEngine(engine: SearchEngine) = updateSettings { it.copy(searchEngine = engine) }
   fun markOnboardingDone() = updateSettings { it.copy(onboardingDone = true) }
   fun markNeverAskDefaultBrowser() = updateSettings { it.copy(neverAskDefaultBrowser = true) }

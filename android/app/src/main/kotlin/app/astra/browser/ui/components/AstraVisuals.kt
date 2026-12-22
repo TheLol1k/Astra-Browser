@@ -2,15 +2,11 @@ package app.astra.browser.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -81,67 +77,116 @@ fun QuickSiteIcon(
   modifier: Modifier = Modifier,
 ) {
   val lower = url.lowercase()
+  val shape = RoundedCornerShape(16.dp)
+  val rim = Color(0x26FFFFFF)
+
   when {
     lower.contains("youtube.com") || lower.contains("youtu.be") -> {
       Box(
         modifier = modifier
-          .clip(RoundedCornerShape(14.dp))
-          .background(Color(0xFFFF1F3D)),
+          .clip(shape)
+          .background(Brush.linearGradient(listOf(Color(0xFFFF2B4A), Color(0xFFC80E2A))))
+          .border(0.8.dp, rim, shape),
         contentAlignment = Alignment.Center,
       ) {
-        Icon(
-          imageVector = Icons.Rounded.PlayArrow,
-          contentDescription = null,
-          tint = Color.White,
-          modifier = Modifier.size(24.dp),
-        )
+        Canvas(modifier = Modifier.size(22.dp)) {
+          val w = size.width
+          val h = size.height
+          val tri = Path().apply {
+            moveTo(w * 0.30f, h * 0.18f)
+            lineTo(w * 0.84f, h * 0.50f)
+            lineTo(w * 0.30f, h * 0.82f)
+            close()
+          }
+          drawPath(tri, color = Color.White)
+        }
       }
     }
 
     lower.contains("github.com") -> {
       Box(
         modifier = modifier
-          .clip(RoundedCornerShape(14.dp))
-          .background(Color(0xFF212636)),
+          .clip(shape)
+          .background(Brush.linearGradient(listOf(Color(0xFF23293B), Color(0xFF131723))))
+          .border(0.8.dp, rim, shape),
         contentAlignment = Alignment.Center,
       ) {
-        Icon(
-          imageVector = Icons.Rounded.Code,
-          contentDescription = null,
-          tint = Color.White,
-          modifier = Modifier.size(22.dp),
-        )
+        // Clean GitHub cat-head silhouette
+        Canvas(modifier = Modifier.size(25.dp)) {
+          val w = size.width
+          val h = size.height
+          val head = Path().apply {
+            // Left ear
+            moveTo(w * 0.24f, h * 0.36f)
+            lineTo(w * 0.20f, h * 0.14f)
+            lineTo(w * 0.38f, h * 0.24f)
+            // Top head
+            quadraticTo(w * 0.50f, h * 0.20f, w * 0.62f, h * 0.24f)
+            // Right ear
+            lineTo(w * 0.80f, h * 0.14f)
+            lineTo(w * 0.76f, h * 0.36f)
+            // Right cheek & chin
+            quadraticTo(w * 0.86f, h * 0.54f, w * 0.74f, h * 0.72f)
+            quadraticTo(w * 0.65f, h * 0.82f, w * 0.58f, h * 0.82f)
+            lineTo(w * 0.58f, h * 0.90f)
+            lineTo(w * 0.42f, h * 0.90f)
+            lineTo(w * 0.42f, h * 0.82f)
+            // Left chin & cheek
+            quadraticTo(w * 0.35f, h * 0.82f, w * 0.26f, h * 0.72f)
+            quadraticTo(w * 0.14f, h * 0.54f, w * 0.24f, h * 0.36f)
+            close()
+          }
+          drawPath(head, color = Color(0xFFF3F5FC))
+        }
       }
     }
 
     lower.contains("telegram.org") || lower.contains("t.me") -> {
       Box(
         modifier = modifier
-          .clip(RoundedCornerShape(14.dp))
-          .background(Color(0xFF24A1DE)),
+          .clip(shape)
+          .background(Brush.linearGradient(listOf(Color(0xFF39BAFA), Color(0xFF1D89D6))))
+          .border(0.8.dp, rim, shape),
         contentAlignment = Alignment.Center,
       ) {
-        Icon(
-          imageVector = Icons.AutoMirrored.Rounded.Send,
-          contentDescription = null,
-          tint = Color.White,
-          modifier = Modifier.size(20.dp),
-        )
+        // Crisp Telegram paper plane
+        Canvas(modifier = Modifier.size(24.dp)) {
+          val w = size.width
+          val h = size.height
+          val plane = Path().apply {
+            moveTo(w * 0.88f, h * 0.16f)
+            lineTo(w * 0.10f, h * 0.47f)
+            lineTo(w * 0.37f, h * 0.57f)
+            lineTo(w * 0.74f, h * 0.31f)
+            lineTo(w * 0.46f, h * 0.63f)
+            lineTo(w * 0.74f, h * 0.84f)
+            close()
+          }
+          drawPath(plane, color = Color.White)
+          val fold = Path().apply {
+            moveTo(w * 0.37f, h * 0.57f)
+            lineTo(w * 0.43f, h * 0.79f)
+            lineTo(w * 0.52f, h * 0.68f)
+            close()
+          }
+          drawPath(fold, color = Color(0xFFD2ECFF))
+        }
       }
     }
 
     lower.contains("wikipedia.org") -> {
       Box(
         modifier = modifier
-          .clip(RoundedCornerShape(14.dp))
-          .background(Color(0xFF262A3B)),
+          .clip(shape)
+          .background(Brush.linearGradient(listOf(Color(0xFF282E42), Color(0xFF171B2A))))
+          .border(0.8.dp, rim, shape),
         contentAlignment = Alignment.Center,
       ) {
         Text(
           text = "W",
-          color = Color.White,
-          fontSize = 21.sp,
-          fontWeight = FontWeight.SemiBold,
+          color = Color(0xFFF5F6FF),
+          fontSize = 23.sp,
+          fontWeight = FontWeight.Medium,
           fontFamily = FontFamily.Serif,
         )
       }
@@ -150,14 +195,19 @@ fun QuickSiteIcon(
     else -> {
       Box(
         modifier = modifier
-          .clip(RoundedCornerShape(14.dp))
-          .background(fallbackColor.copy(alpha = 0.16f)),
+          .clip(shape)
+          .background(
+            Brush.linearGradient(
+              listOf(fallbackColor.copy(alpha = 0.24f), Color(0xFF171B2B)),
+            ),
+          )
+          .border(0.8.dp, fallbackColor.copy(alpha = 0.35f), shape),
         contentAlignment = Alignment.Center,
       ) {
         Text(
           text = title.trim().take(1).uppercase().ifEmpty { "•" },
           color = fallbackColor,
-          fontSize = 18.sp,
+          fontSize = 20.sp,
           fontWeight = FontWeight.SemiBold,
         )
       }

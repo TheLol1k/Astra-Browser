@@ -13,6 +13,7 @@ import app.astra.browser.model.DownloadItem
 import app.astra.browser.model.HistoryItem
 import app.astra.browser.model.QuickLink
 import app.astra.browser.model.SearchEngine
+import app.astra.browser.model.WebThemeMode
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -28,6 +29,7 @@ class AstraStore(context: Context) {
     yLiteEnabled = prefs.getBoolean("ylite_enabled", true),
     blockTrackers = prefs.getBoolean("block_trackers", true),
     desktopMode = prefs.getBoolean("desktop_mode", false),
+    webThemeMode = WebThemeMode.fromId(prefs.getString("web_theme_mode", null)),
     onboardingDone = prefs.getBoolean("onboarding_done", false),
     neverAskDefaultBrowser = prefs.getBoolean("never_ask_default_browser", false),
   )
@@ -42,6 +44,7 @@ class AstraStore(context: Context) {
       .putBoolean("ylite_enabled", s.yLiteEnabled)
       .putBoolean("block_trackers", s.blockTrackers)
       .putBoolean("desktop_mode", s.desktopMode)
+      .putString("web_theme_mode", s.webThemeMode.id)
       .putBoolean("onboarding_done", s.onboardingDone)
       .putBoolean("never_ask_default_browser", s.neverAskDefaultBrowser)
       .apply()
